@@ -61,14 +61,21 @@ I curate playlists on Spotify but listen on Apple Music, YouTube Music, and a Je
   documentation='https://github.com/ahnafnafee/songmirror/blob/main/docs/docker-image.md'
 >
 
-Compose pulls the ready-to-run image `ghcr.io/ahnafnafee/songmirror:latest`. Clone the repository and create the data folders as your normal user, because the container runs as a non-root user:
+Installation is one command. The script pulls the ready-to-run image `ghcr.io/ahnafnafee/songmirror:latest`, creates a `songmirror` folder with its compose file and data folders owned by your user, and starts the container:
+
+On Linux or macOS:
 
 ```bash
-git clone https://github.com/ahnafnafee/songmirror.git
-cd songmirror
-mkdir -p data downloads
-docker compose up -d
+script=$(curl -fsSL https://raw.githubusercontent.com/ahnafnafee/songmirror/06d03f72dd2524e980ca1bb4e3818f96c9f85146/scripts/install.sh) && sh -c "$script" sh latest
 ```
+
+On Windows PowerShell:
+
+```powershell
+& ([scriptblock]::Create((irm https://raw.githubusercontent.com/ahnafnafee/songmirror/06d03f72dd2524e980ca1bb4e3818f96c9f85146/scripts/install.ps1))) latest
+```
+
+To pin a release, replace `latest` with its version, such as `0.2.9`. Run later Docker Compose commands from the `songmirror` folder.
 
 1. Open [localhost:8888](http://localhost:8888) and connect your services under **Accounts**.
 2. Use **Transfers** for a one-time copy, or **Sync** to create a scheduled job. Preview a sync before applying it.
@@ -169,4 +176,4 @@ The optional local mirror copies matching files from an existing music library i
 
 Credentials and state stay in the self-hosted data directory and are used to contact the services you connect. The container runs as a non-root user on a read-only root filesystem. Renewable sessions are refreshed where supported; some providers still require a fresh pasted token. The [connection guide](https://github.com/ahnafnafee/songmirror/blob/main/docs/user-guide.md#connecting-each-service) documents those differences.
 
-For upgrades, run `docker compose up -d --pull always` from the cloned folder. Source, setup, and issue tracking live in the [SongMirror repository](https://github.com/ahnafnafee/songmirror), released under the MIT license, and the project site is at [songmirror.ahnafnafee.dev](https://songmirror.ahnafnafee.dev). The [portfolio page](/portfolio/songmirror) gives a shorter overview of the app and its implementation.
+For upgrades, run `docker compose up -d --pull always` from the `songmirror` folder. Source, setup, and issue tracking live in the [SongMirror repository](https://github.com/ahnafnafee/songmirror), released under the MIT license, and the project site is at [songmirror.ahnafnafee.dev](https://songmirror.ahnafnafee.dev). The [portfolio page](/portfolio/songmirror) gives a shorter overview of the app and its implementation.
