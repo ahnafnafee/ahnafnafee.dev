@@ -1,7 +1,7 @@
 ---
 title: 'Pinned Calendar'
 date: '06/03/2026'
-updated: '10/21/2026'
+updated: '12/03/2026'
 featured: false
 category: 'software'
 summary: 'An offline Android agenda and recurring-task app, now on Google Play. Keep events and to-dos in one persistent notification, with actionable reminders and an adjustable layout.'
@@ -32,53 +32,53 @@ Grant **Calendar** access and allow notifications, then enable **Pin to notifica
 
 The pin combines calendar entries and to-dos in day groups with per-calendar colors and task-priority accents. Choose a three-day, current-week, seven-day, or fourteen-day window, then filter calendars and cap the item count. Compact, Cozy, Comfortable, and Custom density settings work with a live collapsed/expanded preview, row limits, and heading controls.
 
-An accidental dismissal triggers a delete-intent receiver that rebuilds the notification. The app switch turns it off explicitly; optional swipe-twice-to-remove does the same after two quick dismissals. Boot and app-update receivers restore the schedule, while WorkManager and a calendar observer refresh the contents without a foreground service.
+An accidental dismissal triggers a delete-intent receiver that rebuilds the notification. The app switch turns it off explicitly; optional swipe-twice-to-remove does the same after two quick dismissals. A priority setting places the pin at Top, Normal, or Silent, and Top keeps it above everyday notifications without a sound or pop-up. Boot and app-update receivers restore the schedule, while WorkManager and a calendar observer refresh the contents without a foreground service. An allow-while-idle alarm at local midnight refreshes the pin directly, so Today and Tomorrow are correct in the morning even after Doze defers background work.
 
 ## Recurring Tasks and Actionable Reminders
 
 Tasks have due dates and times, notes, and priorities, with Overdue, Today, Upcoming, and Completed groups. Unfinished work carries forward. Daily, weekly, monthly, and yearly recurrence can be customized with intervals, weekdays, an end date, or an occurrence limit. Completing a recurring task advances it to the first upcoming occurrence while preserving month-end and local-time scheduling intent.
 
-Due-time reminders remain separate from the agenda pin. **Done** completes the occurrence directly from the notification, and **Snooze** delays its reminder for 30 minutes without changing the original due time. AlarmManager uses exact alarms when access permits and falls back to inexact delivery when it does not.
+Due-time reminders remain separate from the agenda pin. **Mark done** completes the occurrence directly from the notification, and **Snooze 30 min** delays its reminder without changing the original due time. AlarmManager uses exact alarms for reminders and the midnight refresh when access permits, and falls back to inexact delivery when it does not.
 
 ## Local Storage and a Testable Core
 
 Calendar events come from Android's Calendar Provider, so the app works with calendars already synced to the device. DataStore stores tasks and preferences locally. The manifest omits `INTERNET`, and application cloud backup is disabled. The [privacy policy](https://pinnedcalendar.ahnafnafee.dev/privacy/) documents what stays on the phone.
 
-Pure-Kotlin windowing, day grouping, and content construction keep date logic independent of Android. Injected clocks and recurrence tests cover boundary cases, while receiver and scheduling tests exercise the platform layer. The UI uses Jetpack Compose, Material 3, and custom RemoteViews, with Material You colors, AMOLED black, selectable fonts, and 15 languages including right-to-left Arabic.
+Pure-Kotlin windowing, day grouping, and content construction keep date logic independent of Android. Injected clocks and recurrence tests cover boundary cases, while receiver and scheduling tests exercise the platform layer. The UI uses Jetpack Compose, Material 3, and custom RemoteViews, with wallpaper-based Material You colors, six accent seeds, four palette styles, AMOLED black, and five fonts. The app ships in 15 languages, including right-to-left Arabic, and on Android 13 and newer a Language setting under Appearance changes the app, the pinned notification, and reminders without changing the system language.
 
 ## Screenshots and Engineering Write-Up
 
 <div className='not-prose my-6 grid grid-cols-2 gap-3'>
   <img
     src='/images/pinned-calendar-store-agenda.png'
-    alt='Pinned Calendar Play Store screenshot showing the persistent agenda in the Android notification shade'
+    alt='Pinned Calendar Play Store screenshot titled Your week, pinned, showing the agenda in the Android notification shade'
     loading='lazy'
     className='w-full rounded-xl border border-gray-200 dark:border-gray-800'
   />
   <img
     src='/images/pinned-calendar-store-week.png'
-    alt='Pinned Calendar Play Store screenshot showing a week overview and task groups with due dates and priorities'
+    alt='Pinned Calendar Play Store screenshot showing the week overview card with a per-day chart of 7 events and 7 to-dos'
     loading='lazy'
     className='w-full rounded-xl border border-gray-200 dark:border-gray-800'
   />
   <img
     src='/images/pinned-calendar-store-controls.png'
-    alt='Pinned Calendar Play Store screenshot showing live notification preview and layout controls'
+    alt='Pinned Calendar Play Store screenshot showing the live notification layout preview'
     loading='lazy'
     className='w-full rounded-xl border border-gray-200 dark:border-gray-800'
   />
   <img
     src='/images/pinned-calendar-store-appearance.png'
-    alt='Pinned Calendar Play Store screenshot showing theme, AMOLED, accent, palette, and font controls'
+    alt='Pinned Calendar Play Store screenshot showing six accent colors, four palette styles, and font choices'
     loading='lazy'
     className='w-full rounded-xl border border-gray-200 dark:border-gray-800'
   />
   <img
     src='/images/pinned-calendar-store-privacy.png'
-    alt='Pinned Calendar Play Store graphic explaining on-device storage, no sign-in, and the free open-source app'
+    alt='Pinned Calendar Play Store graphic listing no account, no ads, no tracking, offline use, open source, and free'
     loading='lazy'
     className='col-span-2 mx-auto w-full max-w-xs rounded-xl border border-gray-200 dark:border-gray-800'
   />
 </div>
 
-The [full write-up](/blog/pinned-calendar) covers recurring-task behavior, reminder actions, and the notification lifecycle. Pinned Calendar is MIT-licensed, with [source on GitHub](https://github.com/ahnafnafee/pinned-calendar), a [project website](https://pinnedcalendar.ahnafnafee.dev), and a public [Google Play listing](https://play.google.com/store/apps/details?id=dev.ahnafnafee.pinnedcalendar).
+The [full write-up](/blog/pinned-calendar) covers recurring-task behavior, reminder actions, and the notification lifecycle. Every feature is free. The Play build has an optional tip jar under **Settings > Support development** that unlocks nothing, next to a Rate on Google Play row, and the project also accepts [Ko-fi](https://ko-fi.com/ahnafnafee) and [GitHub Sponsors](https://github.com/sponsors/ahnafnafee) support. Pinned Calendar is MIT-licensed, with [source on GitHub](https://github.com/ahnafnafee/pinned-calendar), a [project website](https://pinnedcalendar.ahnafnafee.dev), and a public [Google Play listing](https://play.google.com/store/apps/details?id=dev.ahnafnafee.pinnedcalendar).

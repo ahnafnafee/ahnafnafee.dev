@@ -1,7 +1,7 @@
 ---
 title: 'Player 2'
 date: '12/01/2022'
-updated: '07/14/2026'
+updated: '12/03/2026'
 featured: true
 category: 'software'
 summary: 'An AI-assisted matchmaking and social platform for gamers that I revamped, shipped across app stores, and now operate and scale.'
@@ -43,20 +43,23 @@ Player 2 is an AI-assisted matchmaking and social platform for gamers across PC,
 
 ## What I Built
 
-Player 2 spans eight repositories and every layer of the stack:
+Player 2 spans ten repositories and every layer of the stack:
 
-- **Mobile app** in Expo and React Native, shipping in four languages with full right-to-left support for Arabic, released through EAS with over-the-air patch updates.
+- **Mobile app** in Expo and React Native, shipping in fifteen languages with full right-to-left support for Arabic, released through EAS with over-the-air patch updates.
 - **Web client** as a TanStack Start app on a single Cloudflare Worker, serving both the marketing site and a browser version of the product.
 - **Backend** in Spring Boot 4 and Java 25, built as a modular monolith on PostgreSQL 17, with real-time chat and presence over STOMP WebSockets and Redis.
 - **Infrastructure** self-hosted on Hetzner and Coolify, with Terraform, Grafana Cloud, and OpenTelemetry for provisioning and observability, all behind Cloudflare.
-- **Supporting services** including an admin console, a self-built deep-link service that replaced a paid vendor, and the full marketing and app store optimization workstream.
+- **Supporting services** including an admin console, a self-built deep-link service that replaced a paid vendor, a self-hosted CI runner fleet, and the full marketing and app store optimization workstream.
 
 ## Highlights
 
 - Personality-based matchmaking using cosine and game-library similarity with a diversity re-rank.
 - A transparent, two-stage recommendation feed that learns from seen, tap, and dismiss signals.
+- Game libraries linked from Steam, Xbox, PlayStation, Epic, GOG, EA, Nintendo, and Battle.net, with playtime synced from the stores that report it.
+- Live tournament brackets inside Playgrounds, plus game pages with critic scores, Steam reviews, and HowLongToBeat times.
+- Automated moderation that checks posts and chat as they are written, backed by an admin review console.
 - Self-hosted replacements for paid platform, deep-link, and monitoring services.
-- App store optimization with listings localized into nine languages and a repeatable Figma screenshot pipeline.
+- App store optimization with listings localized into fifteen languages and store graphics rendered from code.
 
 ## Full Write-Up
 
@@ -64,44 +67,44 @@ I broke down the whole effort across infrastructure, product, and marketing in a
 
 ## Press
 
-- [Dynasty 11 Studios Announces Foray into Social Networking with the Player 2 Platform for Gamers](https://markets.businessinsider.com/news/stocks/dynasty-11-studios-announces-foray-into-social-networking-with-the-player-2-platform-for-gamers-1031485933)
+- [Dynasty 11 Studios Announces Foray into Social Networking with the Player 2 Platform for Gamers](https://web.archive.org/web/20250803202448/https://markets.businessinsider.com/news/stocks/dynasty-11-studios-announces-foray-into-social-networking-with-the-player-2-platform-for-gamers-1031485933)
 
 ## Screenshots
 
 <div className='not-prose my-6 grid grid-cols-2 gap-3 sm:grid-cols-3'>
   <img
     src='/images/player2/player2-matchmaking.webp'
-    alt='Player 2 matchmaking screen suggesting a compatible player'
+    alt='Player 2 matchmaking card suggesting a compatible teammate with a bio, favorite games, and game library'
     loading='lazy'
     className='w-full rounded-xl border border-gray-200 dark:border-gray-800'
   />
   <img
-    src='/images/player2/player2-communities.webp'
-    alt='Player 2 Playgrounds communities screen'
+    src='/images/player2/player2-tournaments.webp'
+    alt='Player 2 events screen with live CS2 and Rocket League tournament brackets inside a Playground'
     loading='lazy'
     className='w-full rounded-xl border border-gray-200 dark:border-gray-800'
   />
   <img
     src='/images/player2/player2-gamehub.webp'
-    alt='Player 2 GameHub personalized social feed'
+    alt='Player 2 GameHub feed with a daily streak, live brackets from your Playgrounds, and recommended games'
     loading='lazy'
     className='w-full rounded-xl border border-gray-200 dark:border-gray-800'
   />
   <img
     src='/images/player2/player2-game-library.webp'
-    alt='Player 2 game library with critic and player scores'
+    alt='Player 2 game library grouping favorites and linked Steam and Xbox games'
     loading='lazy'
     className='w-full rounded-xl border border-gray-200 dark:border-gray-800'
   />
   <img
     src='/images/player2/player2-lfg.webp'
-    alt='Player 2 Looking for Group hub'
+    alt='Player 2 Looking for Group hub listing open squads for Valorant, Warframe, and Sea of Thieves'
     loading='lazy'
     className='w-full rounded-xl border border-gray-200 dark:border-gray-800'
   />
   <img
     src='/images/player2/player2-player-card.webp'
-    alt='Customizable Player 2 profile and Player Card'
+    alt='A customizable Player 2 Player Card with linked platforms, a banner, and favorite games'
     loading='lazy'
     className='w-full rounded-xl border border-gray-200 dark:border-gray-800'
   />

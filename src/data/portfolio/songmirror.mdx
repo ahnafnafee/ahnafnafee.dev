@@ -1,17 +1,17 @@
 ---
 title: 'SongMirror'
 date: '07/11/2026'
-updated: '10/21/2026'
+updated: '12/03/2026'
 featured: true
 category: 'software'
-summary: 'Self-hosted playlist and favorites sync, multi-source merges, account-to-account transfers, and scheduled backups across streaming services and your own music library.'
+summary: 'Self-hosted playlist, favorites, and saved-album sync, multi-source merges, account-to-account transfers, and scheduled backups across streaming services, regional platforms, and your own music servers.'
 image: '/images/songmirror-og.png'
 teaser: '/images/songmirror-demo.gif'
 stack: [python, typescript, react, docker, tailwindcss, rest-api]
-link: { github: 'https://github.com/ahnafnafee/songmirror' }
+link: { github: 'https://github.com/ahnafnafee/songmirror', live: 'https://songmirror.ahnafnafee.dev' }
 ---
 
-SongMirror is the self-hosted music app I built to keep libraries connected across services. Run the official Docker image to use its browser interface and scheduler, with playlist and favorites syncs, multi-source merges, one-off transfers, track-list imports, and metadata backups. A FastAPI backend and React interface share the same Python engine as the headless CLI, so the browser and scheduled jobs apply the same matching and removal rules.
+SongMirror is the self-hosted music app I built to keep libraries connected across services. Run the official Docker image to use its browser interface and scheduler, with playlist, favorites, and saved-album syncs, multi-source merges, one-off transfers, track-list imports, and metadata backups. A FastAPI backend and React interface share the same Python engine as the headless CLI, so the browser and scheduled jobs apply the same matching and removal rules.
 
 <AppDownloadCTA
   heading='Run the Official Docker Image'
@@ -21,27 +21,32 @@ SongMirror is the self-hosted music app I built to keep libraries connected acro
   documentation='https://github.com/ahnafnafee/songmirror/blob/main/docs/docker-image.md'
 >
 
-Use `ghcr.io/ahnafnafee/songmirror:latest`. Save the [official Compose file](https://raw.githubusercontent.com/ahnafnafee/songmirror/main/docker-compose.yml) as `compose.yaml` in a new folder, open a terminal in that folder, and run:
+Compose pulls the published `ghcr.io/ahnafnafee/songmirror:latest` image. Create the two data folders as your normal user before the first start, because the container runs as a non-root user:
 
 ```bash
-docker compose up -d --pull always --no-build
+git clone https://github.com/ahnafnafee/songmirror.git
+cd songmirror
+mkdir -p data downloads
+docker compose up -d
 ```
 
-Open [localhost:8888](http://localhost:8888), connect services under **Accounts**, then choose **Transfers** for a copy or **Sync** for a scheduled job. Use **Preview** before applying a sync. The image is prebuilt for AMD64 and ARM64, with no Git checkout or environment file required. Configuration and history persist in `./data`, with downloads in `./downloads` by default. Keep the interface on a trusted network because it has no login.
+Open [localhost:8888](http://localhost:8888), connect services under **Accounts**, then choose **Transfers** for a copy or **Sync** for a scheduled job. Use **Preview** before applying a sync. The image is prebuilt for AMD64 and ARM64 and needs no environment file. Configuration and history persist in `./data`, with downloads in `./downloads` by default. Compose binds to loopback; for remote access, turn on owner sign-in under **Settings** and put SongMirror behind an HTTPS reverse proxy. Guided installs for Render, CapRover, and Portainer are in the [user guide](https://github.com/ahnafnafee/songmirror/blob/main/docs/user-guide.md#guided-install).
 
 </AppDownloadCTA>
 
 ## Choose How Your Library Stays Connected
 
-Spotify, TIDAL, Qobuz, Deezer, Amazon Music, Apple Music, and YouTube Music support playlist and native favorites workflows. Jobs can use one source of truth, merge several source playlists into one destination, let a selected authoritative group contribute edits, or reconcile all selected services as N-way peers. Each named job has its own schedule and safety caps.
+Spotify, TIDAL, Qobuz, Deezer, Amazon Music, Apple Music, YouTube Music, and Navidrome/Subsonic support playlist and native favorites workflows. Jobs can use one source of truth, merge several source playlists into one destination, let a selected authoritative group contribute edits, or reconcile all selected services as N-way peers. Each named job has its own schedule and safety caps.
 
-The provider set now extends beyond streaming catalogs. Last.fm contributes listening collections and supports incoming loves; ListenBrainz Loved Recordings can also be a source or, with authorization, a favorites destination. Navidrome/Subsonic supports playlist and starred-song sync against music already on the server. Jellyfin provides playlist browsing alongside a separate local audio mirror. The [provider setup guide](https://github.com/ahnafnafee/songmirror/blob/main/docs/listenbrainz-subsonic.md) explains the newer connections and their capabilities.
+The provider set now extends well beyond those catalogs. SoundCloud, Anghami, Audiomack, Gaana, and JioSaavn sync playlists through signed-in web sessions. Jellyfin, Emby, Plex, Mopidy, and Lyrion Music Server read and edit server playlists using music already indexed on the server. Last.fm contributes listening collections and supports incoming loves, while ListenBrainz handles playlists and Loved Recordings, with writes enabled by a user token. QQ Music, LINE MUSIC, Pandora, Naver Vibe, and NetEase Cloud Music act as sources through public playlist links or a signed-in library. The [playlist adapter guide](https://github.com/ahnafnafee/songmirror/blob/main/docs/music-service-adapters.md) and [ListenBrainz and Subsonic setup](https://github.com/ahnafnafee/songmirror/blob/main/docs/listenbrainz-subsonic.md) list what each connection can read and write.
 
 ## Migrations, Imports, and Backups
 
 A transfer can copy between services or two accounts on the same service, using a library selection or public playlist URL. YouTube transfers retain video IDs, including regular video playlists. Pause, resume, stop, and manual match review accompany a persistent audit history with confirmed counts and failure details. Restarted copies skip items already in their destination.
 
 Track-list imports accept pasted text and TXT, CSV, TSV, M3U, or M3U8 files, with a review stage before creating or extending a playlist. Scheduled JSON/XML backups preserve an account's playlist metadata independently of sync jobs, with retention controls and run history. Manual exports include a Soundiiz-compatible JSON option.
+
+[Saved albums](https://github.com/ahnafnafee/songmirror/blob/main/docs/saved-albums.md) sync separately from playlists and liked tracks, as a one-time import or a scheduled job. Each destination uses its native album collection where the connection supports one, and portable album groups, such as one private playlist per album, everywhere else.
 
 <figure className='not-prose my-6'>
   <img
@@ -61,7 +66,7 @@ ISRC-first resolution falls back to title, artist, duration, and recording-versi
 
 The removal path is opt-in and capped. The CLI previews by default, and the browser exposes a separate Preview action. A services layer serializes engine access for syncs, transfers, and backups; server-sent events report progress without moving reconciliation logic into the web layer.
 
-The Docker image supports AMD64 and ARM64 and runs the browser app and scheduler together. Configuration, credentials, caches, playlist snapshots, and transfer history live in persistent storage. The interface supports 15 languages, including right-to-left Arabic, and offers feature tours for setup.
+The Docker image supports AMD64 and ARM64 and runs the browser app and scheduler together as a non-root user on a read-only root filesystem. Configuration, credentials, caches, playlist snapshots, and transfer history live in persistent storage. An **Activity** page shows the running sync log, downloadable run logs, and an audit log of settings and account changes. Optional owner sign-in protects an instance reachable beyond the local machine. The interface supports 15 languages, including right-to-left Arabic, and offers feature tours for setup.
 
 ## Local Audio and Screenshots
 
@@ -94,4 +99,4 @@ The optional audio mirror first copies matches from an existing music library in
   />
 </div>
 
-The [full engineering write-up](/blog/songmirror-playlist-sync) explains reconciliation modes, matching, and the safeguards around unattended writes. SongMirror is MIT-licensed, with source and issue tracking on [GitHub](https://github.com/ahnafnafee/songmirror).
+The [full engineering write-up](/blog/songmirror-playlist-sync) explains reconciliation modes, matching, and the safeguards around unattended writes. SongMirror is MIT-licensed, with source and issue tracking on [GitHub](https://github.com/ahnafnafee/songmirror) and a project site at [songmirror.ahnafnafee.dev](https://songmirror.ahnafnafee.dev).

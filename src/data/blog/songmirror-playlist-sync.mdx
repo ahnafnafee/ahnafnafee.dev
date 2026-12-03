@@ -1,11 +1,11 @@
 ---
 title: 'SongMirror: Self-Hosted Playlist Sync, Transfers, and Backups'
-summary: 'Keep playlists and favorites connected across streaming services and your own music library. How I built SongMirror with scheduled merge syncs, account-to-account transfers, editable matches, and playlist backups.'
+summary: 'Keep playlists, favorites, and saved albums connected across streaming services and your own music servers. How I built SongMirror with scheduled merge syncs, account-to-account transfers, editable matches, and playlist backups.'
 featured: true
 author_name: 'Ahnaf An Nafee'
 github_username: 'ahnafnafee'
 published: '07/13/2026'
-updated: '10/21/2026'
+updated: '12/03/2026'
 topics: ['Music Sync', 'Self-Hosted', 'Python', 'Automation', 'APIs']
 keywords:
   [
@@ -28,7 +28,12 @@ keywords:
     'listenbrainz loved recordings',
     'navidrome playlist sync',
     'subsonic playlist sync',
-    'jellyfin music library',
+    'jellyfin playlist sync',
+    'plex playlist sync',
+    'emby playlist sync',
+    'soundcloud playlist sync',
+    'jiosaavn playlist sync',
+    'saved albums sync',
     'playlist metadata backup',
     'scheduled playlist backups',
     'playlist export',
@@ -46,7 +51,7 @@ thumbnail: '/images/songmirror-og.png'
 related: ['gofile-upload-github-action', 'doi-paper-scraper', 'bookworm-privacy-first-library']
 ---
 
-I curate playlists on Spotify but listen on Apple Music, YouTube Music, and a Jellyfin server at home. I built [SongMirror](https://github.com/ahnafnafee/songmirror) to keep those libraries connected without copying every change by hand. It has grown into a self-hosted browser app for scheduled playlist and favorites syncs, multi-source merges, account-to-account transfers, and metadata backups. Seven streaming services sit alongside Last.fm, ListenBrainz, and Navidrome/Subsonic integrations, with a separate local audio mirror for Jellyfin. The published Docker image runs the app and scheduler together; a headless Python CLI uses the same engine. You choose which services define the library and which follow it.
+I curate playlists on Spotify but listen on Apple Music, YouTube Music, and a Jellyfin server at home. I built [SongMirror](https://github.com/ahnafnafee/songmirror) to keep those libraries connected without copying every change by hand. It has grown into a self-hosted browser app for scheduled playlist, favorites, and saved-album syncs, multi-source merges, account-to-account transfers, and metadata backups. The major streaming services sit alongside regional platforms, Last.fm, ListenBrainz, and media servers from Navidrome to Plex and Jellyfin. The published Docker image runs the app and scheduler together; a headless Python CLI uses the same engine. You choose which services define the library and which follow it.
 
 <AppDownloadCTA
   heading='Run the Official Docker Image'
@@ -56,17 +61,20 @@ I curate playlists on Spotify but listen on Apple Music, YouTube Music, and a Je
   documentation='https://github.com/ahnafnafee/songmirror/blob/main/docs/docker-image.md'
 >
 
-Use the ready-to-run image `ghcr.io/ahnafnafee/songmirror:latest`. Save the [official Compose file](https://raw.githubusercontent.com/ahnafnafee/songmirror/main/docker-compose.yml) as `compose.yaml` in a new folder, open a terminal in that folder, and run:
+Compose pulls the ready-to-run image `ghcr.io/ahnafnafee/songmirror:latest`. Clone the repository and create the data folders as your normal user, because the container runs as a non-root user:
 
 ```bash
-docker compose up -d --pull always --no-build
+git clone https://github.com/ahnafnafee/songmirror.git
+cd songmirror
+mkdir -p data downloads
+docker compose up -d
 ```
 
 1. Open [localhost:8888](http://localhost:8888) and connect your services under **Accounts**.
 2. Use **Transfers** for a one-time copy, or **Sync** to create a scheduled job. Preview a sync before applying it.
 3. Keep `./data` backed up: it holds your configuration, credentials, caches, and history. Compose also preserves downloads under `./downloads` by default.
 
-Compose pulls the published AMD64/ARM64 image and keeps it running across host restarts. Setup needs no Git checkout, local build, or environment file. The interface has no login, so keep it on a trusted local network.
+Compose pulls the published AMD64/ARM64 image, keeps it running across host restarts, and needs no environment file. It binds to loopback by default. For remote access, set up owner sign-in under **Settings → General** and use an HTTPS reverse proxy. Render, CapRover, and Portainer users can follow the [guided installs](https://github.com/ahnafnafee/songmirror/blob/main/docs/user-guide.md#guided-install).
 
 </AppDownloadCTA>
 
@@ -100,15 +108,17 @@ Authoritative groups establish a baseline, then require two consecutive complete
 
 The same reconciliation engine now handles the seven streaming providers' built-in liked or favorite collections. A Spotify Liked Songs collection can become another service's native favorites or a named playlist. Regular playlists remain separately selectable, so a favorites-only job does not unexpectedly copy the whole library.
 
-Last.fm adds Loved Tracks, Top Tracks across six periods, and Recent Scrobbles as sources. Authorizing it also allows incoming favorites to become Last.fm loves. [ListenBrainz](https://github.com/ahnafnafee/songmirror/blob/main/docs/listenbrainz-subsonic.md) similarly reads public Loved Recordings and accepts incoming favorites with a verified user token. Neither is a general playlist destination.
+Last.fm adds Loved Tracks, Top Tracks across six periods, and Recent Scrobbles as sources. Authorizing it also allows incoming favorites to become Last.fm loves. [ListenBrainz](https://github.com/ahnafnafee/songmirror/blob/main/docs/listenbrainz-subsonic.md) similarly reads public Loved Recordings and accepts incoming favorites with a verified user token. The same token also makes ListenBrainz playlists a sync or transfer destination; Last.fm stays out of playlist sync.
 
-Navidrome and Subsonic-compatible servers support playlists and starred songs in both directions. Matches resolve against audio already indexed by the server; SongMirror does not upload missing music. Jellyfin remains a browsing and local-mirror integration. I keep those capabilities explicit because connecting an account should not imply that every operation is available.
+Navidrome and Subsonic-compatible servers support playlists and starred songs in both directions. [Jellyfin](https://github.com/ahnafnafee/songmirror/blob/main/docs/jellyfin-compatibility.md), Emby, Plex, Mopidy, and Lyrion Music Server sync server playlists. Matches resolve against audio already indexed by the server; SongMirror does not upload missing music. SoundCloud, Anghami, Audiomack, Gaana, and JioSaavn sync playlists through signed-in web sessions, while QQ Music, LINE MUSIC, Pandora, Naver Vibe, and NetEase Cloud Music only act as sources. The [adapter guide](https://github.com/ahnafnafee/songmirror/blob/main/docs/music-service-adapters.md) lists each one's capabilities. I keep them explicit because connecting an account should not imply that every operation is available.
+
+[Saved albums](https://github.com/ahnafnafee/songmirror/blob/main/docs/saved-albums.md) get their own job type. A one-way sync can import a library once or keep adding newly saved albums, using native album collections where a service has them and one private playlist per album where it does not.
 
 ## Transfers You Can Come Back To
 
 Transfers now work between different services or separate accounts on the same service. A public playlist link can be opened directly without following it first. For [YouTube account migrations](https://github.com/ahnafnafee/songmirror/blob/main/docs/youtube-account-transfers.md), the shared video IDs preserve the original videos, including non-music playlists, instead of searching for substitutes.
 
-A running copy has pause, resume, stop, and unmatched-track review. [Transfer history](https://github.com/ahnafnafee/songmirror/blob/main/docs/transfer-history.md) persists confirmed counts, failures, and status changes in SQLite, with filters for account, service, playlist, and date. A restart marks unfinished attempts interrupted; starting another copy into the same destination skips entries already there.
+A running copy has pause, resume, stop, and unmatched-track review. [Transfer history](https://github.com/ahnafnafee/songmirror/blob/main/docs/transfer-history.md) persists confirmed counts, failures, and status changes in SQLite, with filters for account, service, playlist, and date. A restart marks unfinished attempts interrupted; starting another copy into the same destination skips entries already there. A separate **Activity** page follows the running sync, keeps downloadable run logs, and records settings and account changes for seven days by default.
 
 <figure className='not-prose my-6'>
   <img
@@ -151,12 +161,12 @@ flowchart TD
     G --> P["Provider writes and persisted state"]
 ```
 
-The CLI is a dry run unless `--execute` is supplied; the browser offers **Preview** before a real sync. Removals are separately opt-in and capped. Empty or incomplete reads, expired credentials, and unresolved replacements can hold deletions back. Transfers append by default, with an optional order-preservation mode where the destination supports it.
+The CLI is a dry run unless `--execute` is supplied; the browser offers **Preview** before a real sync. Removals are separately opt-in and capped. Empty or incomplete reads, expired credentials, and unresolved replacements can hold deletions back. A delisting never deletes: a track leaves the other services only while the catalog it left still offers it, so a licensing takedown on one platform cannot spread. Transfers append by default, with an optional order-preservation mode where the destination supports it.
 
 ## Keep Your Own Audio Library in the Loop
 
 The optional local mirror copies matching files from an existing music library in their original format, so a FLAC stays a FLAC. spotDL can fill missing tracks, and SongMirror writes playlist folders, covers, and `.m3u8` files for Jellyfin. Converting a lossy download to FLAC does not improve its source quality.
 
-Credentials and state stay in the self-hosted data directory and are used to contact the services you connect. Renewable sessions are refreshed where supported; some providers still require a fresh pasted token. The [connection guide](https://github.com/ahnafnafee/songmirror#connecting-each-service) documents those differences.
+Credentials and state stay in the self-hosted data directory and are used to contact the services you connect. The container runs as a non-root user on a read-only root filesystem. Renewable sessions are refreshed where supported; some providers still require a fresh pasted token. The [connection guide](https://github.com/ahnafnafee/songmirror/blob/main/docs/user-guide.md#connecting-each-service) documents those differences.
 
-For upgrades, run `docker compose up -d --pull always --no-build` from the folder containing `compose.yaml`. Source, setup, and issue tracking live in the [SongMirror repository](https://github.com/ahnafnafee/songmirror), released under the MIT license. The [portfolio page](/portfolio/songmirror) gives a shorter overview of the app and its implementation.
+For upgrades, run `docker compose up -d --pull always` from the cloned folder. Source, setup, and issue tracking live in the [SongMirror repository](https://github.com/ahnafnafee/songmirror), released under the MIT license, and the project site is at [songmirror.ahnafnafee.dev](https://songmirror.ahnafnafee.dev). The [portfolio page](/portfolio/songmirror) gives a shorter overview of the app and its implementation.

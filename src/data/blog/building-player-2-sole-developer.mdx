@@ -1,10 +1,11 @@
 ---
 title: 'Revamping and Scaling Player 2: Infrastructure, Product, and Marketing'
-summary: 'How I revamped an established gaming social app end to end, shipped it across the App Store and Play Store, and operationalized and scaled it: self-hosted infrastructure on Hetzner and Coolify, a modular Spring Boot backend, an Expo mobile app and a TanStack web client, app store optimization in nine languages, and an analytics-driven feedback loop.'
+summary: 'How I revamped an established gaming social app end to end, shipped it across the App Store and Play Store, and operationalized and scaled it: self-hosted infrastructure on Hetzner and Coolify, a modular Spring Boot backend, an Expo mobile app and a TanStack web client, app store optimization in fifteen languages, and an analytics-driven feedback loop.'
 featured: true
 author_name: 'Ahnaf An Nafee'
 github_username: 'ahnafnafee'
 published: '07/14/2026'
+updated: '12/03/2026'
 topics: ['Full-Stack Engineering', 'Infrastructure', 'Mobile Development', 'Marketing', 'App Store Optimization']
 keywords:
   [
@@ -49,7 +50,7 @@ keywords:
     'recommendation feed',
     'jwt authentication'
   ]
-thumbnail: 'https://ik.imagekit.io/8ieg70pvks/blog/building-player-2-sole-developer.png'
+thumbnail: '/images/blog/building-player-2-sole-developer/thumbnail.png'
 related: ['bookworm-privacy-first-library', 'autograder-architecture', 'gofile-upload-github-action']
 ---
 
@@ -64,26 +65,26 @@ Player 2 is a matchmaking and social app for gamers, and I am the engineer who r
 
 ## What Player 2 Actually Does
 
-The core idea is simple. Most matchmaking pairs people by rank, which tells you almost nothing about whether you will enjoy playing together. Player 2 matches on personality and playstyle instead, using a short in-app survey, and it only suggests games you both actually own. You link real accounts (Steam, Xbox, PlayStation, Epic, GOG, EA, Battle.net) so the recommendations stay grounded in your real library.
+The core idea is simple. Most matchmaking pairs people by rank, which tells you almost nothing about whether you will enjoy playing together. Player 2 matches on personality and playstyle instead, using a short in-app survey, and it only suggests games you both actually own. You link real accounts (Steam, Xbox, PlayStation, Epic, GOG, EA, Nintendo, Battle.net) so the recommendations stay grounded in your real library.
 
-Around that sits a full social product. There is a Looking for Group hub you can filter by region, language, platform, and rank. Communities, which we call Playgrounds, give people a place to organize. A personalized feed called GameHub mixes posts from the people and games you care about. A game library carries critic and player scores, reviews, and trivia. Quests hand out XP and collectibles, and a customizable Player Card pulls cosmetics from an in-app store. Real-time chat and live presence tie it together, and the whole thing is paid for by ads, a PRO subscription, and cosmetic coins.
+Around that sits a full social product. There is a Looking for Group hub you can filter by region, language, platform, and rank. Communities, which we call Playgrounds, give people a place to organize and run live tournament brackets. A personalized feed called GameHub mixes posts from the people and games you care about. A game library carries critic and player scores, reviews, and trivia. Quests hand out XP and collectibles, and a customizable Player Card pulls cosmetics from an in-app store. Real-time chat and live presence tie it together, and the whole thing is paid for by ads, a PRO subscription, and cosmetic coins.
 
 <div className='not-prose my-8 grid grid-cols-2 gap-3 sm:grid-cols-3'>
   <img
     src='/images/player2/player2-matchmaking.webp'
-    alt='Player 2 matchmaking screen suggesting a compatible player based on playstyle'
+    alt='Player 2 matchmaking card suggesting a compatible teammate based on playstyle, with a bio and favorite games'
     loading='lazy'
     className='w-full rounded-xl border border-gray-200 dark:border-gray-800'
   />
   <img
-    src='/images/player2/player2-communities.webp'
-    alt='Player 2 Playgrounds communities screen'
+    src='/images/player2/player2-tournaments.webp'
+    alt='Player 2 events screen with live CS2 and Rocket League tournament brackets inside a Playground'
     loading='lazy'
     className='w-full rounded-xl border border-gray-200 dark:border-gray-800'
   />
   <img
     src='/images/player2/player2-gamehub.webp'
-    alt='Player 2 GameHub personalized social feed'
+    alt='Player 2 GameHub feed with a daily streak, live brackets from your Playgrounds, and recommended games'
     loading='lazy'
     className='w-full rounded-xl border border-gray-200 dark:border-gray-800'
   />
@@ -91,7 +92,7 @@ Around that sits a full social product. There is a Looking for Group hub you can
 
 ## The Shape of the System
 
-Player 2 is not one repo. It is eight, split across two GitHub orgs, each with its own stack and its own deploy path. Two of them are clients: the mobile app and the web app. One is the backend everything talks to. The rest are supporting services, meaning the admin tools, the deep links, the infrastructure definitions, and the marketing assets.
+Player 2 is not one repo. It is ten, split across two GitHub orgs, each with its own stack and its own deploy path. Two of them are clients: the mobile app and the web app. One is the backend everything talks to. The rest are supporting services, meaning the admin tools, the deep links, the infrastructure definitions, the CI runners, and the marketing assets.
 
 ```mermaid
 flowchart TD
@@ -135,24 +136,24 @@ Data lives in PostgreSQL 17 with every schema change managed by Flyway and gated
 
 ## Keeping Mobile and Web in Lockstep
 
-The mobile app is Expo and React Native, organized as a monorepo so screens, logic, UI, and assets stay in separate packages that can move at their own pace. State is split on purpose: Redux Toolkit for the things that must persist, and TanStack Query for server data. Every piece of user-facing text runs through translation, and the app ships in English, Arabic, Turkish, and Spanish, with full right-to-left layout for Arabic. Releases go out through EAS with an update policy tied to the version number, so a patch ships as a JavaScript update over the air in minutes while a larger change goes through the stores.
+The mobile app is Expo and React Native, organized as a monorepo so screens, logic, UI, and assets stay in separate packages that can move at their own pace. State is split on purpose: Redux Toolkit for the things that must persist, and TanStack Query for server data. Every piece of user-facing text runs through translation, and the app ships in fifteen languages, from Spanish, Turkish, and German to Japanese, Hindi, and Bengali, with full right-to-left layout for Arabic. Releases go out through EAS with an update policy tied to the version number, so a patch ships as a JavaScript update over the air in minutes while a larger change goes through the stores.
 
 <div className='not-prose my-8 grid grid-cols-2 gap-3 sm:grid-cols-3'>
   <img
     src='/images/player2/player2-game-library.webp'
-    alt='Player 2 game library with critic and player scores'
+    alt='Player 2 game library grouping favorites and linked Steam and Xbox games'
     loading='lazy'
     className='w-full rounded-xl border border-gray-200 dark:border-gray-800'
   />
   <img
     src='/images/player2/player2-lfg.webp'
-    alt='Player 2 Looking for Group hub filtered by platform and rank'
+    alt='Player 2 Looking for Group hub listing open squads for Valorant, Warframe, and Sea of Thieves'
     loading='lazy'
     className='w-full rounded-xl border border-gray-200 dark:border-gray-800'
   />
   <img
     src='/images/player2/player2-player-card.webp'
-    alt='Customizable Player 2 profile and Player Card'
+    alt='A customizable Player 2 Player Card with linked platforms, a banner, and favorite games'
     loading='lazy'
     className='w-full rounded-xl border border-gray-200 dark:border-gray-800'
   />
@@ -169,6 +170,12 @@ Deep links look trivial until you try to leave a vendor. When a link has to open
 I never ran a formal usability lab, but the product is full of research if you know where to look. The matchmaking survey is continuous preference data: every answer feeds both who you get matched with and who gets recommended to you. The feed's seen, tap, and dismiss signals are a live read on what is actually landing. Analytics run through Segment, Firebase, and Mixpanel, crash reporting through two independent tools, and I periodically audit the real production database to learn how people use the thing rather than how I imagined they would.
 
 Beta testing goes through TestFlight and Firebase App Distribution before anything reaches the stores, backed by automated end-to-end flows that sign in and click through the core paths on a real emulator. One small detail I am fond of: the app asks for a review at a moment of delight, right after your first accepted match, instead of interrupting you the moment you open it. Timing choices like that are the whole difference between a prompt that helps and one that annoys.
+
+## What Shipped Since
+
+The product kept moving after the relaunch. Nintendo joined the linked platforms, and each store's recent playtime now flows into profiles, so you can see what someone has actually been playing and what they are playing right now. Game pages pull critic scores, Steam reviews, and HowLongToBeat times, and compare your own playtime against the time to beat. The in-app store gained themed collections sold as discounted bundles, with seasonal sales that open and close on a schedule.
+
+Trust and safety grew up too. Posts and chat are checked by an automated moderation pass as they are written, with a nightly scan over stored text, and moderators work from an admin console where they can see what the checks suggested, act on a report, and keep an audit trail of every change. On the operations side, a self-hosted runner fleet now builds every repository, including a Mac for macOS and emulator jobs, and a non-live replica receives a mirrored share of API traffic so I can rehearse a server cutover before I ever need one.
 
 ## What Owning the Whole Stack Taught Me
 

@@ -89,7 +89,7 @@ The next step is the one the talk ends on: collect rider reports with the sensin
 # Airlock: Private File Transfer Across Your Own Devices
 
 URL: https://www.ahnafnafee.dev/blog/airlock-private-tailscale-file-transfer
-Published: 2026-08-17
+Published: 2026-08-17 (updated 2026-12-03)
 Summary: How I built Airlock, a self-hosted PWA for moving files between your own devices over Tailscale. Files are chunked and encrypted in the browser before upload, then resume, deduplicate, and expire after collection without the server ever receiving the key.
 Topics: Privacy, Tailscale, Go, PWA, Encryption, Self-Hosted
 
@@ -180,21 +180,27 @@ The receiver verifies and decrypts each piece while rebuilding the download. A d
 
 Each inbox card lets a recipient save or decline the file. Once a recipient saves it, Airlock clears the transfer from the queue. Uncollected transfers expire after ten minutes by default, with a configurable lifetime for devices that are not always on hand. A small, encrypted history remains after the file is gone, so a device can show what passed through without retaining the file itself.
 
-The PWA asks for notification permission while a device is set up and uses push when the browser supports it. Tapping an alert opens the relevant inbox entry. Platform differences are real, especially on iOS, so the inbox and its unread count remain the reliable fallback.
+The PWA asks for notification permission while a device is set up and uses push when the browser supports it. Tapping an alert opens the relevant inbox entry. On Android, Chrome delivers notifications even with the app closed, and **Test notification** in the inbox checks the subscription without waiting for a file. Platform differences are real, especially on iOS, so the inbox and its unread count remain the reliable fallback.
+
+While a recipient saves a file, the other devices show that save's progress. The app also holds a screen wake lock while a transfer runs, so a long send or save does not stall when the display sleeps.
+
+## Sending from the Windows right-click menu
+
+Version 0.3.0 adds **Send with Airlock** to the Windows right-click menu. Install Airlock as an app in Chrome or Edge, then run `deploy\windows\install-context-menu.ps1` from the repository. No administrator rights are needed. Choosing the entry opens the app with the file staged, including extensions a PWA cannot declare and files with no extension at all. A small helper serves that one file on a loopback port and exits. It never sees the passphrase and never uploads; the browser still does the encryption after **Send** is pressed.
 
 ## One binary and plain web assets
 
 The server and client have different jobs. Go owns Tailscale identity, encrypted-chunk storage, transfer records, expiry, device approval, and notifications. The client is plain browser JavaScript and CSS. Web Crypto handles the key work, workers keep chunking and encryption off the UI thread, IndexedDB holds the non-extractable key material needed by the app and service worker, and the final assets are embedded in the Go binary.
 
-To start it, download a release for Windows, macOS, Linux, or ARM, run `./airlock`, and open the printed tailnet address on two devices. The repository includes a [deployment guide](https://github.com/ahnafnafee/airlock/blob/main/docs/deployment.md), Docker support for a rented server, implementation notes, and measured benchmarks. The source is [MIT-licensed on GitHub](https://github.com/ahnafnafee/airlock).
+To start it, enable [HTTPS certificates](https://tailscale.com/kb/1153/enabling-https) on the tailnet, since the browser needs a secure context for Web Crypto and the service worker. Then download the [latest release](https://github.com/ahnafnafee/airlock/releases/latest) for Linux, macOS, or Windows on x86 or ARM, check it against `SHA256SUMS`, run it, and open the printed tailnet address on two devices. The repository includes a [deployment guide](https://github.com/ahnafnafee/airlock/blob/main/docs/deployment.md), a [detailed guide](https://github.com/ahnafnafee/airlock/blob/main/docs/deployment-advanced.md) for Docker on a rented server, implementation notes, and [measured benchmarks](https://github.com/ahnafnafee/airlock/blob/main/docs/benchmarks.md). The source is [MIT-licensed on GitHub](https://github.com/ahnafnafee/airlock).
 
 ---
 
 # Revamping and Scaling Player 2: Infrastructure, Product, and Marketing
 
 URL: https://www.ahnafnafee.dev/blog/building-player-2-sole-developer
-Published: 2026-07-14
-Summary: How I revamped an established gaming social app end to end, shipped it across the App Store and Play Store, and operationalized and scaled it: self-hosted infrastructure on Hetzner and Coolify, a modular Spring Boot backend, an Expo mobile app and a TanStack web client, app store optimization in nine languages, and an analytics-driven feedback loop.
+Published: 2026-07-14 (updated 2026-12-03)
+Summary: How I revamped an established gaming social app end to end, shipped it across the App Store and Play Store, and operationalized and scaled it: self-hosted infrastructure on Hetzner and Coolify, a modular Spring Boot backend, an Expo mobile app and a TanStack web client, app store optimization in fifteen languages, and an analytics-driven feedback loop.
 Topics: Full-Stack Engineering, Infrastructure, Mobile Development, Marketing, App Store Optimization
 
 Player 2 is a matchmaking and social app for gamers, and I am the engineer who rebuilt it into what it is today. It is an established Dynasty 11 Studios product with a history before me. My work has been to revamp it end to end, ship it across the App Store and Play Store, and operationalize and scale it. Today I own the full technical stack: the Spring Boot backend, the Expo mobile app, a web client, the admin tools, the deep-link service, and the infrastructure it runs on, along with the app store optimization, localized listings, and analytics loop that keep it growing. This post is a look at what that takes across a real product with real users.
@@ -208,26 +214,26 @@ Player 2 is a matchmaking and social app for gamers, and I am the engineer who r
 
 ## What Player 2 Actually Does
 
-The core idea is simple. Most matchmaking pairs people by rank, which tells you almost nothing about whether you will enjoy playing together. Player 2 matches on personality and playstyle instead, using a short in-app survey, and it only suggests games you both actually own. You link real accounts (Steam, Xbox, PlayStation, Epic, GOG, EA, Battle.net) so the recommendations stay grounded in your real library.
+The core idea is simple. Most matchmaking pairs people by rank, which tells you almost nothing about whether you will enjoy playing together. Player 2 matches on personality and playstyle instead, using a short in-app survey, and it only suggests games you both actually own. You link real accounts (Steam, Xbox, PlayStation, Epic, GOG, EA, Nintendo, Battle.net) so the recommendations stay grounded in your real library.
 
-Around that sits a full social product. There is a Looking for Group hub you can filter by region, language, platform, and rank. Communities, which we call Playgrounds, give people a place to organize. A personalized feed called GameHub mixes posts from the people and games you care about. A game library carries critic and player scores, reviews, and trivia. Quests hand out XP and collectibles, and a customizable Player Card pulls cosmetics from an in-app store. Real-time chat and live presence tie it together, and the whole thing is paid for by ads, a PRO subscription, and cosmetic coins.
+Around that sits a full social product. There is a Looking for Group hub you can filter by region, language, platform, and rank. Communities, which we call Playgrounds, give people a place to organize and run live tournament brackets. A personalized feed called GameHub mixes posts from the people and games you care about. A game library carries critic and player scores, reviews, and trivia. Quests hand out XP and collectibles, and a customizable Player Card pulls cosmetics from an in-app store. Real-time chat and live presence tie it together, and the whole thing is paid for by ads, a PRO subscription, and cosmetic coins.
 
 <div className='not-prose my-8 grid grid-cols-2 gap-3 sm:grid-cols-3'>
   <img
     src='/images/player2/player2-matchmaking.webp'
-    alt='Player 2 matchmaking screen suggesting a compatible player based on playstyle'
+    alt='Player 2 matchmaking card suggesting a compatible teammate based on playstyle, with a bio and favorite games'
     loading='lazy'
     className='w-full rounded-xl border border-gray-200 dark:border-gray-800'
   />
   <img
-    src='/images/player2/player2-communities.webp'
-    alt='Player 2 Playgrounds communities screen'
+    src='/images/player2/player2-tournaments.webp'
+    alt='Player 2 events screen with live CS2 and Rocket League tournament brackets inside a Playground'
     loading='lazy'
     className='w-full rounded-xl border border-gray-200 dark:border-gray-800'
   />
   <img
     src='/images/player2/player2-gamehub.webp'
-    alt='Player 2 GameHub personalized social feed'
+    alt='Player 2 GameHub feed with a daily streak, live brackets from your Playgrounds, and recommended games'
     loading='lazy'
     className='w-full rounded-xl border border-gray-200 dark:border-gray-800'
   />
@@ -235,7 +241,7 @@ Around that sits a full social product. There is a Looking for Group hub you can
 
 ## The Shape of the System
 
-Player 2 is not one repo. It is eight, split across two GitHub orgs, each with its own stack and its own deploy path. Two of them are clients: the mobile app and the web app. One is the backend everything talks to. The rest are supporting services, meaning the admin tools, the deep links, the infrastructure definitions, and the marketing assets.
+Player 2 is not one repo. It is ten, split across two GitHub orgs, each with its own stack and its own deploy path. Two of them are clients: the mobile app and the web app. One is the backend everything talks to. The rest are supporting services, meaning the admin tools, the deep links, the infrastructure definitions, the CI runners, and the marketing assets.
 
 ```mermaid
 flowchart TD
@@ -279,24 +285,24 @@ Data lives in PostgreSQL 17 with every schema change managed by Flyway and gated
 
 ## Keeping Mobile and Web in Lockstep
 
-The mobile app is Expo and React Native, organized as a monorepo so screens, logic, UI, and assets stay in separate packages that can move at their own pace. State is split on purpose: Redux Toolkit for the things that must persist, and TanStack Query for server data. Every piece of user-facing text runs through translation, and the app ships in English, Arabic, Turkish, and Spanish, with full right-to-left layout for Arabic. Releases go out through EAS with an update policy tied to the version number, so a patch ships as a JavaScript update over the air in minutes while a larger change goes through the stores.
+The mobile app is Expo and React Native, organized as a monorepo so screens, logic, UI, and assets stay in separate packages that can move at their own pace. State is split on purpose: Redux Toolkit for the things that must persist, and TanStack Query for server data. Every piece of user-facing text runs through translation, and the app ships in fifteen languages, from Spanish, Turkish, and German to Japanese, Hindi, and Bengali, with full right-to-left layout for Arabic. Releases go out through EAS with an update policy tied to the version number, so a patch ships as a JavaScript update over the air in minutes while a larger change goes through the stores.
 
 <div className='not-prose my-8 grid grid-cols-2 gap-3 sm:grid-cols-3'>
   <img
     src='/images/player2/player2-game-library.webp'
-    alt='Player 2 game library with critic and player scores'
+    alt='Player 2 game library grouping favorites and linked Steam and Xbox games'
     loading='lazy'
     className='w-full rounded-xl border border-gray-200 dark:border-gray-800'
   />
   <img
     src='/images/player2/player2-lfg.webp'
-    alt='Player 2 Looking for Group hub filtered by platform and rank'
+    alt='Player 2 Looking for Group hub listing open squads for Valorant, Warframe, and Sea of Thieves'
     loading='lazy'
     className='w-full rounded-xl border border-gray-200 dark:border-gray-800'
   />
   <img
     src='/images/player2/player2-player-card.webp'
-    alt='Customizable Player 2 profile and Player Card'
+    alt='A customizable Player 2 Player Card with linked platforms, a banner, and favorite games'
     loading='lazy'
     className='w-full rounded-xl border border-gray-200 dark:border-gray-800'
   />
@@ -313,6 +319,12 @@ Deep links look trivial until you try to leave a vendor. When a link has to open
 I never ran a formal usability lab, but the product is full of research if you know where to look. The matchmaking survey is continuous preference data: every answer feeds both who you get matched with and who gets recommended to you. The feed's seen, tap, and dismiss signals are a live read on what is actually landing. Analytics run through Segment, Firebase, and Mixpanel, crash reporting through two independent tools, and I periodically audit the real production database to learn how people use the thing rather than how I imagined they would.
 
 Beta testing goes through TestFlight and Firebase App Distribution before anything reaches the stores, backed by automated end-to-end flows that sign in and click through the core paths on a real emulator. One small detail I am fond of: the app asks for a review at a moment of delight, right after your first accepted match, instead of interrupting you the moment you open it. Timing choices like that are the whole difference between a prompt that helps and one that annoys.
+
+## What Shipped Since
+
+The product kept moving after the relaunch. Nintendo joined the linked platforms, and each store's recent playtime now flows into profiles, so you can see what someone has actually been playing and what they are playing right now. Game pages pull critic scores, Steam reviews, and HowLongToBeat times, and compare your own playtime against the time to beat. The in-app store gained themed collections sold as discounted bundles, with seasonal sales that open and close on a schedule.
+
+Trust and safety grew up too. Posts and chat are checked by an automated moderation pass as they are written, with a nightly scan over stored text, and moderators work from an admin console where they can see what the checks suggested, act on a report, and keep an audit trail of every change. On the operations side, a self-hosted runner fleet now builds every repository, including a Mac for macOS and emulator jobs, and a non-live replica receives a mirrored share of API traffic so I can rehearse a server cutover before I ever need one.
 
 ## What Owning the Whole Stack Taught Me
 
@@ -332,11 +344,11 @@ Player 2 is live on the App Store and Play Store today, in far better shape than
 # SongMirror: Self-Hosted Playlist Sync, Transfers, and Backups
 
 URL: https://www.ahnafnafee.dev/blog/songmirror-playlist-sync
-Published: 2026-07-13 (updated 2026-10-21)
-Summary: Keep playlists and favorites connected across streaming services and your own music library. How I built SongMirror with scheduled merge syncs, account-to-account transfers, editable matches, and playlist backups.
+Published: 2026-07-13 (updated 2026-12-03)
+Summary: Keep playlists, favorites, and saved albums connected across streaming services and your own music servers. How I built SongMirror with scheduled merge syncs, account-to-account transfers, editable matches, and playlist backups.
 Topics: Music Sync, Self-Hosted, Python, Automation, APIs
 
-I curate playlists on Spotify but listen on Apple Music, YouTube Music, and a Jellyfin server at home. I built [SongMirror](https://github.com/ahnafnafee/songmirror) to keep those libraries connected without copying every change by hand. It has grown into a self-hosted browser app for scheduled playlist and favorites syncs, multi-source merges, account-to-account transfers, and metadata backups. Seven streaming services sit alongside Last.fm, ListenBrainz, and Navidrome/Subsonic integrations, with a separate local audio mirror for Jellyfin. The published Docker image runs the app and scheduler together; a headless Python CLI uses the same engine. You choose which services define the library and which follow it.
+I curate playlists on Spotify but listen on Apple Music, YouTube Music, and a Jellyfin server at home. I built [SongMirror](https://github.com/ahnafnafee/songmirror) to keep those libraries connected without copying every change by hand. It has grown into a self-hosted browser app for scheduled playlist, favorites, and saved-album syncs, multi-source merges, account-to-account transfers, and metadata backups. The major streaming services sit alongside regional platforms, Last.fm, ListenBrainz, and media servers from Navidrome to Plex and Jellyfin. The published Docker image runs the app and scheduler together; a headless Python CLI uses the same engine. You choose which services define the library and which follow it.
 
 <AppDownloadCTA
   heading='Run the Official Docker Image'
@@ -346,17 +358,20 @@ I curate playlists on Spotify but listen on Apple Music, YouTube Music, and a Je
   documentation='https://github.com/ahnafnafee/songmirror/blob/main/docs/docker-image.md'
 >
 
-Use the ready-to-run image `ghcr.io/ahnafnafee/songmirror:latest`. Save the [official Compose file](https://raw.githubusercontent.com/ahnafnafee/songmirror/main/docker-compose.yml) as `compose.yaml` in a new folder, open a terminal in that folder, and run:
+Compose pulls the ready-to-run image `ghcr.io/ahnafnafee/songmirror:latest`. Clone the repository and create the data folders as your normal user, because the container runs as a non-root user:
 
 ```bash
-docker compose up -d --pull always --no-build
+git clone https://github.com/ahnafnafee/songmirror.git
+cd songmirror
+mkdir -p data downloads
+docker compose up -d
 ```
 
 1. Open [localhost:8888](http://localhost:8888) and connect your services under **Accounts**.
 2. Use **Transfers** for a one-time copy, or **Sync** to create a scheduled job. Preview a sync before applying it.
 3. Keep `./data` backed up: it holds your configuration, credentials, caches, and history. Compose also preserves downloads under `./downloads` by default.
 
-Compose pulls the published AMD64/ARM64 image and keeps it running across host restarts. Setup needs no Git checkout, local build, or environment file. The interface has no login, so keep it on a trusted local network.
+Compose pulls the published AMD64/ARM64 image, keeps it running across host restarts, and needs no environment file. It binds to loopback by default. For remote access, set up owner sign-in under **Settings → General** and use an HTTPS reverse proxy. Render, CapRover, and Portainer users can follow the [guided installs](https://github.com/ahnafnafee/songmirror/blob/main/docs/user-guide.md#guided-install).
 
 </AppDownloadCTA>
 
@@ -390,15 +405,17 @@ Authoritative groups establish a baseline, then require two consecutive complete
 
 The same reconciliation engine now handles the seven streaming providers' built-in liked or favorite collections. A Spotify Liked Songs collection can become another service's native favorites or a named playlist. Regular playlists remain separately selectable, so a favorites-only job does not unexpectedly copy the whole library.
 
-Last.fm adds Loved Tracks, Top Tracks across six periods, and Recent Scrobbles as sources. Authorizing it also allows incoming favorites to become Last.fm loves. [ListenBrainz](https://github.com/ahnafnafee/songmirror/blob/main/docs/listenbrainz-subsonic.md) similarly reads public Loved Recordings and accepts incoming favorites with a verified user token. Neither is a general playlist destination.
+Last.fm adds Loved Tracks, Top Tracks across six periods, and Recent Scrobbles as sources. Authorizing it also allows incoming favorites to become Last.fm loves. [ListenBrainz](https://github.com/ahnafnafee/songmirror/blob/main/docs/listenbrainz-subsonic.md) similarly reads public Loved Recordings and accepts incoming favorites with a verified user token. The same token also makes ListenBrainz playlists a sync or transfer destination; Last.fm stays out of playlist sync.
 
-Navidrome and Subsonic-compatible servers support playlists and starred songs in both directions. Matches resolve against audio already indexed by the server; SongMirror does not upload missing music. Jellyfin remains a browsing and local-mirror integration. I keep those capabilities explicit because connecting an account should not imply that every operation is available.
+Navidrome and Subsonic-compatible servers support playlists and starred songs in both directions. [Jellyfin](https://github.com/ahnafnafee/songmirror/blob/main/docs/jellyfin-compatibility.md), Emby, Plex, Mopidy, and Lyrion Music Server sync server playlists. Matches resolve against audio already indexed by the server; SongMirror does not upload missing music. SoundCloud, Anghami, Audiomack, Gaana, and JioSaavn sync playlists through signed-in web sessions, while QQ Music, LINE MUSIC, Pandora, Naver Vibe, and NetEase Cloud Music only act as sources. The [adapter guide](https://github.com/ahnafnafee/songmirror/blob/main/docs/music-service-adapters.md) lists each one's capabilities. I keep them explicit because connecting an account should not imply that every operation is available.
+
+[Saved albums](https://github.com/ahnafnafee/songmirror/blob/main/docs/saved-albums.md) get their own job type. A one-way sync can import a library once or keep adding newly saved albums, using native album collections where a service has them and one private playlist per album where it does not.
 
 ## Transfers You Can Come Back To
 
 Transfers now work between different services or separate accounts on the same service. A public playlist link can be opened directly without following it first. For [YouTube account migrations](https://github.com/ahnafnafee/songmirror/blob/main/docs/youtube-account-transfers.md), the shared video IDs preserve the original videos, including non-music playlists, instead of searching for substitutes.
 
-A running copy has pause, resume, stop, and unmatched-track review. [Transfer history](https://github.com/ahnafnafee/songmirror/blob/main/docs/transfer-history.md) persists confirmed counts, failures, and status changes in SQLite, with filters for account, service, playlist, and date. A restart marks unfinished attempts interrupted; starting another copy into the same destination skips entries already there.
+A running copy has pause, resume, stop, and unmatched-track review. [Transfer history](https://github.com/ahnafnafee/songmirror/blob/main/docs/transfer-history.md) persists confirmed counts, failures, and status changes in SQLite, with filters for account, service, playlist, and date. A restart marks unfinished attempts interrupted; starting another copy into the same destination skips entries already there. A separate **Activity** page follows the running sync, keeps downloadable run logs, and records settings and account changes for seven days by default.
 
 <figure className='not-prose my-6'>
   <img
@@ -441,15 +458,15 @@ flowchart TD
     G --> P["Provider writes and persisted state"]
 ```
 
-The CLI is a dry run unless `--execute` is supplied; the browser offers **Preview** before a real sync. Removals are separately opt-in and capped. Empty or incomplete reads, expired credentials, and unresolved replacements can hold deletions back. Transfers append by default, with an optional order-preservation mode where the destination supports it.
+The CLI is a dry run unless `--execute` is supplied; the browser offers **Preview** before a real sync. Removals are separately opt-in and capped. Empty or incomplete reads, expired credentials, and unresolved replacements can hold deletions back. A delisting never deletes: a track leaves the other services only while the catalog it left still offers it, so a licensing takedown on one platform cannot spread. Transfers append by default, with an optional order-preservation mode where the destination supports it.
 
 ## Keep Your Own Audio Library in the Loop
 
 The optional local mirror copies matching files from an existing music library in their original format, so a FLAC stays a FLAC. spotDL can fill missing tracks, and SongMirror writes playlist folders, covers, and `.m3u8` files for Jellyfin. Converting a lossy download to FLAC does not improve its source quality.
 
-Credentials and state stay in the self-hosted data directory and are used to contact the services you connect. Renewable sessions are refreshed where supported; some providers still require a fresh pasted token. The [connection guide](https://github.com/ahnafnafee/songmirror#connecting-each-service) documents those differences.
+Credentials and state stay in the self-hosted data directory and are used to contact the services you connect. The container runs as a non-root user on a read-only root filesystem. Renewable sessions are refreshed where supported; some providers still require a fresh pasted token. The [connection guide](https://github.com/ahnafnafee/songmirror/blob/main/docs/user-guide.md#connecting-each-service) documents those differences.
 
-For upgrades, run `docker compose up -d --pull always --no-build` from the folder containing `compose.yaml`. Source, setup, and issue tracking live in the [SongMirror repository](https://github.com/ahnafnafee/songmirror), released under the MIT license. The [portfolio page](/portfolio/songmirror) gives a shorter overview of the app and its implementation.
+For upgrades, run `docker compose up -d --pull always` from the cloned folder. Source, setup, and issue tracking live in the [SongMirror repository](https://github.com/ahnafnafee/songmirror), released under the MIT license, and the project site is at [songmirror.ahnafnafee.dev](https://songmirror.ahnafnafee.dev). The [portfolio page](/portfolio/songmirror) gives a shorter overview of the app and its implementation.
 
 ---
 
@@ -644,11 +661,11 @@ The map was the easy part. The real work was letting strangers edit it without w
 # Pinned Calendar: An Offline Agenda With Recurring Tasks for Android
 
 URL: https://www.ahnafnafee.dev/blog/pinned-calendar
-Published: 2026-06-06 (updated 2026-10-21)
+Published: 2026-06-06 (updated 2026-12-03)
 Summary: Your calendar and recurring tasks, visible in one persistent Android notification. How I built Pinned Calendar with actionable reminders, an adjustable agenda layout, and on-device storage, now available on Google Play.
 Topics: Android, Kotlin, Jetpack Compose, Privacy, Mobile
 
-A calendar reminder disappears when I swipe it away, even though the appointment still matters. I built [Pinned Calendar](https://pinnedcalendar.ahnafnafee.dev) to keep upcoming events and local tasks visible in one persistent Android notification. The app now includes recurring tasks, due-time reminders with Done and Snooze actions, and a live layout preview, and it is [available on Google Play](https://play.google.com/store/apps/details?id=dev.ahnafnafee.pinnedcalendar). It reads calendars already synced to the phone and stores tasks on-device, with no sign-in or internet permission. Kotlin and Jetpack Compose handle the app; a self-healing notification keeps the agenda within a swipe of whatever I am doing.
+A calendar reminder disappears when I swipe it away, even though the appointment still matters. I built [Pinned Calendar](https://pinnedcalendar.ahnafnafee.dev) to keep upcoming events and local tasks visible in one persistent Android notification. The app now includes recurring tasks, due-time reminders with Mark done and Snooze actions, and a live layout preview, and it is [available on Google Play](https://play.google.com/store/apps/details?id=dev.ahnafnafee.pinnedcalendar). It reads calendars already synced to the phone and stores tasks on-device, with no sign-in or internet permission. Kotlin and Jetpack Compose handle the app; a self-healing notification keeps the agenda within a swipe of whatever I am doing.
 
 <AppDownloadCTA
   heading='Install Pinned Calendar'
@@ -676,12 +693,12 @@ That changes what a reminder has to do. The agenda can stay visible without soun
 <div className='not-prose my-6 flex flex-col items-center justify-center gap-4 sm:flex-row sm:items-start'>
   <img
     src='/images/pinned-calendar-store-agenda.png'
-    alt='Pinned Calendar Play Store screenshot showing the always-on agenda in the Android notification shade'
+    alt='Pinned Calendar Play Store screenshot titled Your week, pinned, showing the agenda in the Android notification shade'
     className='w-full max-w-xs rounded-xl border border-gray-200 dark:border-gray-800'
   />
   <img
     src='/images/pinned-calendar-store-week.png'
-    alt='Pinned Calendar Play Store screenshot showing the week overview and to-dos grouped by due date with priority colors'
+    alt='Pinned Calendar Play Store screenshot showing the week overview card with a per-day chart of 7 events and 7 to-dos'
     className='w-full max-w-xs rounded-xl border border-gray-200 dark:border-gray-800'
   />
 </div>
@@ -696,7 +713,16 @@ That last detail is easy to overlook. A monthly task near the end of a month sho
 
 ## Act on a Reminder Without Opening the App
 
-To-do reminders use their own alerting, dismissible notifications. **Done** completes the scheduled occurrence, including advancing a recurring task. **Snooze** postpones that occurrence's reminder for 30 minutes without changing the task's original due time. Neither action removes the pinned agenda.
+To-do reminders use their own alerting, dismissible notifications. **Mark done** completes the scheduled occurrence, including advancing a recurring task. **Snooze 30 min** postpones that occurrence's reminder without changing the task's original due time. Neither action removes the pinned agenda.
+
+<div className='not-prose my-6 flex justify-center'>
+  <img
+    src='/images/pinned-calendar-store-reminders.png'
+    alt='Pinned Calendar Play Store screenshot showing a to-do reminder with Mark done and Snooze 30 min actions'
+    loading='lazy'
+    className='w-full max-w-xs rounded-xl border border-gray-200 dark:border-gray-800'
+  />
+</div>
 
 `AlarmManager` schedules the next due task, then the receiver schedules the following one after handling it. Snoozed occurrences have separate alarm identities, so postponing one reminder does not overwrite another. On Android versions requiring exact-alarm access, the scheduler checks whether that access is available:
 
@@ -715,9 +741,11 @@ Without exact access, the fallback still schedules the reminder, although Androi
 
 The pin carries a delete-intent pointing to `SelfHealReceiver`. When Android delivers a dismissal, the receiver reads the saved settings and rebuilds the agenda. An accidental swipe therefore triggers a refresh instead of permanently losing the week view.
 
-Persistence also needs an intentional dismissal. With **swipe-twice-to-remove** enabled, two dismissals within five seconds turn the saved pin setting off. It stays off until the user enables it again. The in-app switch provides the same explicit control, so the app can recover from accidents without ignoring a deliberate decision.
+Persistence also needs an intentional dismissal. With **swipe-twice-to-remove** enabled, two dismissals within five seconds turn the saved pin setting off. It stays off until the user enables it again. The in-app switch provides the same explicit control, so the app can recover from accidents without ignoring a deliberate decision. A priority setting chooses Top, Normal, or Silent; Top keeps the pin above everyday notifications without a sound or pop-up.
 
 Calendar changes take a separate route. A `ContentObserver` requests a refresh while the process is alive, and a periodic WorkManager job supplies a background baseline. Boot and app-update receivers re-arm the schedule. Android can defer background work, particularly on devices with aggressive battery management, but the design needs no foreground service or second service notification.
+
+Deferred work caused one visible bug: after a night in Doze, the pin could still label yesterday as Today. Every refresh now also sets one allow-while-idle alarm for the next local midnight, and that alarm refreshes the pin directly instead of waiting for a background job. Clock and time-zone changes trigger a refresh too, so the day labels are correct in the morning.
 
 ```mermaid
 flowchart TD
@@ -727,7 +755,7 @@ flowchart TD
     B --> P["Persistent agenda pin"]
     P -->|"Dismissal"| S["Self-heal or deliberate double-swipe removal"]
     S --> A
-    O["Calendar observer and periodic work"] --> A
+    O["Calendar observer, periodic work, and midnight alarm"] --> A
     T --> R["Next due-time alarm"]
     R --> N["Separate reminder: Done or Snooze"]
     N --> T
@@ -737,18 +765,18 @@ flowchart TD
 
 Settings now renders the actual notification layout as a live preview, with collapsed and expanded views. Compact, Cozy, and Comfortable presets provide starting points; Custom sliders expose finer control. The number of rows before expansion, day grouping, and heading visibility can all be adjusted without repeatedly leaving the app to inspect the shade.
 
-The time window remains selectable: three days, this week, seven days, or fourteen days. Per-calendar switches and an item cap help keep a busy work calendar from overwhelming the view. Material You colors, seed palettes, AMOLED black, fonts, and light or dark themes extend that control to appearance.
+The time window remains selectable: three days, this week, seven days, or fourteen days. Per-calendar switches and an item cap help keep a busy work calendar from overwhelming the view. Wallpaper-based Material You colors, six accent seeds, four palette styles, AMOLED black, five fonts, and light or dark themes extend that control to appearance.
 
 <div className='not-prose my-6 grid grid-cols-1 gap-4 sm:grid-cols-2'>
   <img
     src='/images/pinned-calendar-store-controls.png'
-    alt='Pinned Calendar Play Store screenshot showing live notification preview, density presets, row count, and heading controls'
+    alt='Pinned Calendar Play Store screenshot showing the live notification layout preview'
     loading='lazy'
     className='mx-auto w-full max-w-xs rounded-xl border border-gray-200 dark:border-gray-800'
   />
   <img
     src='/images/pinned-calendar-store-appearance.png'
-    alt='Pinned Calendar Play Store screenshot showing Material You, AMOLED black, accent colors, palettes, and font settings'
+    alt='Pinned Calendar Play Store screenshot showing six accent colors, four palette styles, and font choices'
     loading='lazy'
     className='mx-auto w-full max-w-xs rounded-xl border border-gray-200 dark:border-gray-800'
   />
@@ -760,13 +788,13 @@ Calendar reads go through Android's `CalendarContract` provider. Pinned Calendar
 
 The [manifest](https://github.com/ahnafnafee/pinned-calendar/blob/main/app/src/main/AndroidManifest.xml) declares calendar, notification, boot, exact-alarm, and optional battery-exemption permissions, and omits `INTERNET`. Cloud backup is disabled for application data. The [privacy policy](https://pinnedcalendar.ahnafnafee.dev/privacy/) describes that local storage model, which also means task data is not a cross-device sync service.
 
-The complete app and reminder experience supports 15 languages, including right-to-left Arabic. Android 13 and newer also expose the choices in the system app-language picker. Notification labels and reminder actions follow the selected language rather than leaving the background experience in English.
+The complete app and reminder experience supports 15 languages, including right-to-left Arabic. On Android 13 and newer, a Language setting under Appearance uses the platform per-app language API, so the choice matches the system's app-language page and changes the app without changing the phone's language. Notification labels and reminder actions follow the selected language rather than leaving the background experience in English.
 
 ## Keep the Date Rules Testable
 
 Window calculation, day grouping, and notification content construction live in a pure-Kotlin core. Injected clocks let tests fix the instant around midnight instead of waiting for real time to pass. Recurrence and reminder tests exercise the rules that make a task advance, stay overdue, or become eligible for an alert, while platform tests cover receivers and scheduling.
 
-The [source repository](https://github.com/ahnafnafee/pinned-calendar) includes build instructions and signed [releases](https://github.com/ahnafnafee/pinned-calendar/releases/latest). For everyday use, [Google Play](https://play.google.com/store/apps/details?id=dev.ahnafnafee.pinnedcalendar) is the direct install route. The [portfolio entry](/portfolio/pinned-calendar) gives a shorter account of the app and the implementation choices behind it.
+The [source repository](https://github.com/ahnafnafee/pinned-calendar) includes build instructions and signed [releases](https://github.com/ahnafnafee/pinned-calendar/releases/latest). For everyday use, [Google Play](https://play.google.com/store/apps/details?id=dev.ahnafnafee.pinnedcalendar) is the direct install route. Every feature stays free; the Play build adds an optional tip jar under **Settings > Support development** that unlocks nothing. The [portfolio entry](/portfolio/pinned-calendar) gives a shorter account of the app and the implementation choices behind it.
 
 ---
 
@@ -774,12 +802,12 @@ The [source repository](https://github.com/ahnafnafee/pinned-calendar) includes 
 
 URL: https://www.ahnafnafee.dev/blog/modelfile-syntax-extension
 Published: 2026-05-15 (updated 2026-07-22)
-Summary: How I built a VSCode-family extension that brings syntax highlighting, an 18-rule linter, hover documentation, autocomplete, and 26+ snippets to Ollama Modelfiles — so the next time you scaffold a custom GGUF runtime, your editor catches the foot-guns before `ollama create` does.
+Summary: How I built a VSCode-family extension that brings syntax highlighting, an 18-rule linter, hover documentation, autocomplete, and 32 snippets to Ollama Modelfiles, so the next time you scaffold a custom GGUF runtime, your editor catches the foot-guns before `ollama create` does.
 Topics: Developer Tools, VSCode Extension, Ollama, Local LLM, TypeScript, TextMate Grammar
 
 I run a lot of GGUFs locally. Custom system prompts, sampling parameters, conversation primers — all expressed in Ollama Modelfiles. VSCode treated them as plain text: typos in `PARAMETER` names got silently ignored, single-quote `SYSTEM` prompts truncated at the first newline, and `num_ctx` quietly defaulted to 2048 even on models with 32K windows.
 
-So I built [`modelfile-syntax`](https://github.com/ahnafnafee/modelfile-syntax) — a VSCode-family extension with a real grammar, an 18-rule linter, hover docs, autocomplete, and 26+ snippets. This post is the story of what it catches, why it matters, and how it works across every editor you might actually use.
+So I built [`modelfile-syntax`](https://github.com/ahnafnafee/modelfile-syntax), a VSCode-family extension with a real grammar, an 18-rule linter, hover docs, autocomplete, and 32 snippets. This post is the story of what it catches, why it matters, and how it works across every editor you might actually use.
 
 <AppDownloadCTA
   heading='Get modelfile-syntax'
@@ -813,7 +841,7 @@ The goal was to bring Modelfiles to feature-parity with what you'd expect from a
 2. **Real-time linter** with 18 diagnostic rules (`OM001`–`OM018`) — the foot-guns above plus 14 more, each with a stable ID, severity, and an actionable message you can click through.
 3. **Hover documentation** on every PARAMETER — type, default, valid range, one-line description, all sourced from the canonical Ollama spec. No more guessing whether `min_p` ranges from 0–1 or 0–100.
 4. **Autocomplete** for instruction keywords, PARAMETER names, MESSAGE roles, and Go template variables (`.System`, `.Prompt`, `.Messages`, `.Tools`, `.Response`). Type `PARAMETER ` and the right names show up.
-5. **26+ snippets** for the patterns you actually reach for — Llama 3 / Qwen 2.5 / ChatML / Phi-3 chat templates, RAG-grounded system prompts, coder personas, full-file scaffolds.
+5. **32 snippets** for the patterns you actually reach for: Llama 3 / Qwen 2.5 / ChatML / Phi-3 chat templates, RAG-grounded system prompts, coder personas, full-file scaffolds.
 
 All of it runs locally. No network calls, no telemetry, no remote model lookups. The whole extension is pure TypeScript with no `child_process` or `fs` dependency, which has a useful downstream property: it works in `vscode.dev` and `github.dev` too.
 
@@ -911,7 +939,7 @@ If you write Modelfiles, this saves you a debugging session. If you write a lot 
 # Building a Local LLM-Powered Hybrid OCR Engine
 
 URL: https://www.ahnafnafee.dev/blog/local-llm-pdf-ocr
-Published: 2026-04-26 (updated 2026-10-21)
+Published: 2026-04-26 (updated 2026-12-03)
 Summary: Turn scans, handwriting, and page photos into searchable, selectable documents on your own machine. Meet the local OCR engine I built with a browser interface, flexible vision-model support, and PDF, HTML, Markdown, and text export.
 Topics: OCR, LLM, Vision Language Models, AI Engineering, Python, PDF
 
@@ -924,7 +952,7 @@ Your scans should be as useful as the documents you type: searchable, selectable
   documentation='https://github.com/ahnafnafee/local-llm-pdf-ocr/blob/main/README.md#-getting-started'
 >
 
-In [LM Studio](https://lmstudio.ai/docs/developer/core/server), load a vision model such as `allenai/olmocr-2-7b` and start its local server at `http://localhost:1234/v1`. Install [uv](https://docs.astral.sh/uv/getting-started/installation/) if needed, then run:
+Serve `lightonai/LightOnOCR-3-4B`, the default model, from an OpenAI-compatible server such as llama.cpp, vLLM, or Ollama at `http://localhost:1234/v1`. Use the model's official chat template with thinking disabled, or the text can land in the server's reasoning field instead of the response. Install [uv](https://docs.astral.sh/uv/getting-started/installation/) if needed, then run:
 
 ```bash
 git clone https://github.com/ahnafnafee/local-llm-pdf-ocr.git
@@ -982,19 +1010,19 @@ The output keeps the page image visible and adds an invisible text layer. In the
 
 The interface offers **Hybrid**, **Grounded**, and **Text only**, with options that adapt to the selected engine. Hybrid is the starting point for searchable documents because it combines a text detector with a vision model that only needs to transcribe what it sees.
 
-| Engine    | What happens behind the interface                                                       | Choose it for                                                   |
-| --------- | --------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
-| Hybrid    | Surya locates text; the local model transcribes it; alignment connects words to regions | Scans, forms, handwriting, and models that return ordinary text |
-| Grounded  | A compatible model returns text and coordinates together                                | Models with reliable structured coordinate output               |
-| Text only | The model transcribes each page without detection or alignment                          | Text extraction for notes, search indexing, or RAG              |
+| Engine    | What happens behind the interface                                                      | Choose it for                                                   |
+| --------- | -------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| Hybrid    | Surya locates text; the model transcribes it; native coordinates or alignment place it | Scans, forms, handwriting, and models that return ordinary text |
+| Grounded  | A compatible model returns text and coordinates together                               | Models with reliable structured coordinate output               |
+| Text only | The model transcribes each page without detection or alignment                         | Text extraction for notes, search indexing, or RAG              |
 
 Dense-page processing is part of Hybrid rather than another engine to install. It switches from full-page transcription to individual text crops when the page needs it. Grounded skips separate detection and alignment, while Text only skips geometry entirely.
 
-Model choice remains flexible. LM Studio is the default endpoint, and Ollama, vLLM, SGLang, or another OpenAI-compatible server can be configured under **Advanced**. The model picker discovers available models, and preflight verification checks the requested model before processing. Use a vision-capable model: returning plain text is compatible with Hybrid, but the model still has to understand the page image.
+Model choice remains flexible. LightOnOCR-3 is the default, and any OpenAI-compatible server can be configured under **Advanced**, where **Model preset** applies a model's prompt conventions to a custom served name. The model picker discovers available models, and preflight verification checks that the endpoint advertises the requested model. Use a vision-capable model: returning plain text is compatible with Hybrid, but the model still has to understand the page image.
 
 ## Give Handwriting and Page Photos the Attention They Need
 
-Dense handwriting makes full-page recognition harder because many similar lines compete within one image. The pipeline can instead send each detected region through its own recognition call, keeping the model's attention on a smaller part of the page. Automatic mode uses a default threshold of 60 detected boxes and can also retry per-box when full-page alignment matches fewer than half the regions.
+Dense handwriting makes full-page recognition harder because many similar lines compete within one image. The pipeline can instead send each detected region through its own recognition call, keeping the model's attention on a smaller part of the page. Automatic mode switches above 60 detected boxes by default, and also for table or diagram layouts and ambiguous alignment. LightOnOCR-3 takes a different route: detector-guided crops recover dense handwriting and labels inside diagrams.
 
 For a page with repeated or missing lines, open **Advanced**, set **Dense mode** to **Always**, and try that page again. It makes more model requests, but it gives tightly packed notes a processing route built around their structure. Dense machine-print crops receive neighbor masking to reduce adjacent-line leakage; handwriting keeps its surrounding strokes because they can cross detection boundaries.
 
@@ -1031,7 +1059,7 @@ Inputs include PDF, JPEG, PNG, BMP, WebP, AVIF, and TIFF. A multi-frame TIFF bec
 
 The architecture separates locating text from recognizing it. Surya's detection predictor supplies text regions without running its recognition model, and the configured vision model supplies transcription. A shared `OCRPipeline` orchestrates those stages for both the browser and CLI.
 
-The remaining problem is assigning the model's lines to the right regions. A proportional split can move a caption into a neighboring column or combine unrelated form fields. I use a Needleman-Wunsch-style dynamic program to find a monotonic alignment between ordered boxes and text lines, with costs that favor plausible text-to-width fit while allowing skipped boxes and unmatched lines.
+LightOnOCR-3 returns its own page coordinates, which anchor to Surya's lines when the match is unambiguous. Models that return plain text, such as olmOCR and GLM-OCR, leave a harder problem: assigning the model's lines to the right regions. A proportional split can move a caption into a neighboring column or combine unrelated form fields. I use a Needleman-Wunsch-style dynamic program to find a monotonic alignment between ordered boxes and text lines, with costs that favor plausible text-to-width fit while allowing skipped boxes and unmatched lines.
 
 The [aligner](https://github.com/ahnafnafee/local-llm-pdf-ocr/blob/main/src/pdf_ocr/core/aligner.py) tries row-major and column-major box orderings and chooses the lower-cost result. Different models can therefore read a two-column page in different orders without requiring a separate model-specific alignment implementation. Unmatched model lines attach to nearby matched regions, and sizeable empty regions can receive a crop-recognition pass.
 
@@ -1056,7 +1084,7 @@ PyMuPDF writes a sandwich PDF with the rasterized page as the visible layer. Inv
 
 ## Grounded OCR Without Silent Empty Output
 
-Grounded mode lets a compatible model return coordinates alongside the text. The project documents working Qwen2.5-VL and Qwen3-VL configurations; select **Grounded** and the appropriate loaded model in the interface. Models that return only prose or Markdown belong on Hybrid.
+Grounded mode lets a compatible model return coordinates alongside the text. Supported formats are prompted JSON boxes from models such as Qwen3-VL, LightOnOCR-3 grounding markers, and PaddleOCR-VL spotting tokens. Malformed or truncated responses are retried on smaller regions of the page within a deadline. Models that return only prose or Markdown belong on Hybrid.
 
 If a page returns no usable grounded blocks, processing stops before writing output and identifies the affected pages. This also applies to blank pages. That behavior prevents a completed-looking run from quietly producing an image-only PDF when the requested text layer is missing.
 
@@ -1069,6 +1097,7 @@ The browser's **Advanced** controls expose page range, rendering DPI, image dime
 | What you see                                | What to try in the interface                                               |
 | ------------------------------------------- | -------------------------------------------------------------------------- |
 | The requested model is unavailable          | Select its exact loaded ID and check the endpoint                          |
+| LightOnOCR-3 returns empty text             | Serve its official chat template with thinking disabled                    |
 | Repeated or missing lines                   | Hybrid with Dense mode set to Always                                       |
 | Grounded reports no usable blocks           | Select Hybrid, or load a model that returns structured coordinates         |
 | GLM-OCR exceeds image capacity in Ollama    | Use the documented maximum image dimension of 640                          |
@@ -1096,16 +1125,16 @@ For a first run, use the web interface and a document you already know well. Sea
 # From DOI to Markdown: A Two-Repo Pipeline for Faster Research
 
 URL: https://www.ahnafnafee.dev/blog/doi-paper-scraper
-Published: 2026-02-25
-Summary: How DOI Paper Scraper and Papers-to-Markdown work together to convert academic papers into structured Markdown for better reading, search, and research productivity.
+Published: 2026-02-25 (updated 2026-12-03)
+Summary: How DOI Paper Scraper and Papers-to-Markdown work together to convert academic papers into structured Markdown, Kindle EPUBs, and spacious reading PDFs for better reading, search, and research productivity.
 Topics: Research Productivity, Web Scraping, OCR, Python, Markdown, Automation
 
 Academic reading workflows are still too fragmented. Some papers are easy to access through DOI landing pages, others are only available as PDFs, and note-taking usually becomes a manual copy-paste process.
 
 I built two complementary tools to fix this:
 
-1. [doi-paper-scraper](https://github.com/ahnafnafee/doi-paper-scraper) for structured extraction from publisher pages (ACM/IEEE).
-2. [papers-to-markdown](https://github.com/ahnafnafee/papers-to-markdown) for OCR-based PDF to Markdown/EPUB conversion.
+1. [doi-paper-scraper](https://github.com/ahnafnafee/doi-paper-scraper) for structured extraction from publisher pages (ACM, IEEE, Springer, Elsevier, Wiley, and arXiv).
+2. [papers-to-markdown](https://github.com/ahnafnafee/papers-to-markdown) for turning PDFs into Markdown, Kindle EPUBs, and spacious reading PDFs.
 
 Together, they form a practical pipeline to turn papers into searchable, reusable Markdown for faster literature review.
 
@@ -1134,12 +1163,12 @@ flowchart LR
 
     B -->|"Yes"| C["doi-paper-scraper"]
     C --> D["Resolve DOI"]
-    D --> E["Publisher Scraper (ACM/IEEE)"]
+    D --> E["Publisher Scraper (ACM, IEEE, Springer, Elsevier, Wiley, arXiv)"]
     E --> F["Structured Paper Object"]
 
     B -->|"No / Unreliable HTML"| G["papers-to-markdown"]
-    G --> H["pdf-craft OCR Pipeline"]
-    H --> I["Markdown or EPUB + assets"]
+    G --> H["Local layout extraction (pdf-craft or Docling)"]
+    H --> I["Markdown, EPUB, or reading PDF + assets"]
 
     F --> J["Markdown Output"]
     I --> J
@@ -1152,7 +1181,7 @@ This split is deliberate:
 
 ## Repo 1: How `doi-paper-scraper` Works
 
-The CLI accepts plain DOI strings, DOI URLs, or publisher URLs:
+The CLI accepts plain DOI strings, DOI URLs, publisher URLs, or arXiv IDs:
 
 ```bash
 uv run paper-scrape 10.1145/3746059.3747603
@@ -1161,7 +1190,7 @@ uv run paper-scrape "https://doi.org/10.1109/CSCloud-EdgeCom58631.2023.00053"
 
 ### Step 1: DOI resolution and publisher routing
 
-`doi_resolver.py` extracts DOI tokens via regex, resolves canonical URLs through `doi.org`, and detects publisher from DOI prefix or resolved domain.
+`doi_resolver.py` extracts DOI tokens via regex, normalizes arXiv IDs to `10.48550/arXiv.<id>`, resolves canonical URLs through `doi.org`, and detects the publisher from the DOI prefix or resolved domain.
 
 ### Step 2: Scraper selection
 
@@ -1169,12 +1198,16 @@ uv run paper-scrape "https://doi.org/10.1109/CSCloud-EdgeCom58631.2023.00053"
 
 - `ACMScraper`
 - `IEEEScraper`
+- `SpringerScraper`
+- `ElsevierScraper`
+- `WileyScraper`
+- `ArxivScraper`
 
-Both return a shared `Paper` data model (`title`, `authors`, `abstract`, `sections`, `figures`, `keywords`).
+All six return a shared `Paper` data model (`title`, `authors`, `abstract`, `sections`, `figures`, `keywords`).
 
 ### Step 3: Browser-based acquisition
 
-`BaseScraper` uses `pydoll` to handle real web constraints:
+`BaseScraper` drives a real browser with `pydoll` and parses the page with Scrapling, which covers real web constraints:
 
 1. cookie injection/saving
 2. institutional proxy templating (`%u`, `%h`, `%p`)
@@ -1187,36 +1220,50 @@ Both return a shared `Paper` data model (`title`, `authors`, `abstract`, `sectio
 
 ## Repo 2: How `papers-to-markdown` Works
 
-This project handles the PDF-first path using `pdf-craft`.
+This project handles the PDF-first path. It started as a Markdown converter built on `pdf-craft`, and it now also produces reading copies: a spacious single-column Verdana PDF and a Kindle EPUB.
+
+<img
+  src='/images/blog/doi-paper-scraper/reading-overview.png'
+  alt='Illustration of a dense two-column paper becoming a single-column Verdana reading PDF and a Kindle EPUB with a cover and contents'
+  className='w-full rounded-lg'
+/>
+
+### Markdown conversion
+
+The Markdown path still runs through `main.py`:
 
 ```bash
-uv run main.py --format markdown --output-dir markdown
-uv run main.py --format epub --output-dir epubs
+uv sync
+uv run main.py --files "C:\Papers\example.pdf"
+uv run main.py --root "C:\Papers" --venue ieee
 ```
 
-### Core processing flow
+1. Select PDFs directly inside `--root` (default `papers/`), or pass individual files with `--files`.
+2. Run `pdf-craft` OCR at 600 DPI with a configurable model size (`tiny` to `gundam`, default `small`).
+3. Write Markdown and figure assets to `output/markdown/`, or EPUB to `output/epubs/` with `--format epub`.
+4. Strip publisher boilerplate. Venue detection covers ACM, IEEE, arXiv, Springer, Elsevier, NeurIPS, ICML, ICLR, ACL, and CVF, and `--venue none` keeps everything.
+5. Repair OCR hyphenation artifacts such as `Processing- based`.
 
-1. Discover top-level PDF files under `--root`.
-2. Run OCR/analysis with configurable model size (`tiny` to `gundam`).
-3. Convert to Markdown or EPUB.
-4. Preserve math/tables via renderer settings (notably for EPUB).
-5. Store analysis artifacts and model cache in local directories.
-
-### Useful implementation details
-
-- Uses 600 DPI conversion for strong OCR quality.
-- Supports `en` and `zh` language settings.
-- Includes post-processing for Markdown math delimiters:
-  - `\[ ... \]` -> `$$ ... $$`
-  - `\( ... \)` -> `$ ... $`
+Math cleanup used to be a blanket string replace, which corrupted formulas that genuinely contain `\\` row breaks. It now walks each math span. Inline `\(...\)` becomes `$...$`, display `\[...\]` becomes `$$...$$`, and existing dollar spans pass through untouched. An equation body is only un-doubled when every backslash run in it has even length:
 
 ```python
-content = output_path.read_text(encoding="utf-8")
-content = content.replace("\\\\", "\\")
-content = content.replace(r"\[", "$$").replace(r"\]", "$$")
-content = content.replace(r"\(", "$").replace(r"\)", "$")
-output_path.write_text(content, encoding="utf-8")
+def _unescape_equation(body: str) -> str:
+    runs = re.findall(r"\\+", body)
+    if runs and all(len(run) % 2 == 0 for run in runs):
+        return _collapse_escaped_backslashes(body)
+    return body
 ```
+
+### Reading copies and Kindle delivery
+
+`read.py` uses Docling for layout extraction and XeLaTeX for the PDF. The `verdana-reading` preset sets 13 pt type on a 20 pt baseline, one column, and original-page markers, so a passage can be traced back to the source page.
+
+```bash
+uv run --locked --script read.py "C:\Papers" --workers 4
+uv run --locked --script kindle.py send "C:\Reading Copies\example.epub"
+```
+
+Batch runs resume from per-paper receipts, and a validation report flags pages worth comparing with the original. `kindle.py` signs in once through a local browser profile and sends EPUBs to a Kindle library. It follows Amazon's undocumented web upload flow, so treat it as convenient rather than guaranteed.
 
 ## Combined Workflow for Research Productivity
 
@@ -1228,11 +1275,11 @@ sequenceDiagram
     participant K as Knowledge Base
 
     U->>D: Try DOI extraction path
-    alt Supported ACM/IEEE content
+    alt Supported publisher page
         D-->>U: Structured Markdown + images
     else Paywalled/unsupported/poor HTML
         U->>P: Run PDF OCR conversion
-        P-->>U: Markdown/EPUB + assets
+        P-->>U: Markdown, EPUB, or reading PDF
     end
     U->>K: Import into Obsidian/Logseq/RAG
 ```
@@ -1240,7 +1287,7 @@ sequenceDiagram
 The practical result is a robust ingestion strategy:
 
 1. **Fast path**: DOI scraping for clean structure and metadata.
-2. **Fallback path**: PDF OCR conversion when web extraction is not ideal.
+2. **Fallback path**: local PDF conversion when web extraction is not ideal, with reading copies for papers you want to read rather than mine.
 
 This reduces manual cleanup and gives a consistent Markdown corpus for reading, annotation, and synthesis.
 
@@ -1271,13 +1318,13 @@ Repositories:
 # Scaling Education: A Strategy Pattern Approach to Grading at Scale
 
 URL: https://www.ahnafnafee.dev/blog/autograder-architecture
-Published: 2025-12-11
+Published: 2025-12-11 (updated 2026-12-03)
 Summary: Deep dive into building a scalable autograder using Python, Java, and the Strategy Pattern. Learn how we can automate grading for hundreds of students using "Frankenstein" code stitching, dynamic rubrics, and local LLMs.
 Topics: Education Technology, Software Architecture, Python, Java, Automation, LLM
 
 Grading programming assignments provides a unique sandbox to experiment with software architecture. It presents a classic engineering challenge: **how can we build a system that is both flexible enough to handle diverse assignments and robust enough to run at scale?**
 
-This article explores a hobby project of mine where I attempted to engineer a solution using the **Strategy Pattern**, **"Frankenstein" code instrumentation**, and **Local LLMs**. The goal was to see if modern software patterns and local AI could create a "universal" grading engine.
+This article explores a hobby project of mine where I attempted to engineer a solution using the **Strategy Pattern**, **"Frankenstein" code instrumentation**, and **Local LLMs**. The goal was to see if modern software patterns and local AI could create a "universal" grading engine. Most of this article describes that first version; [the final section](#what-changed-in-fall-2026) covers the Java harness that replaced it.
 
 ## The Architecture: Python Conductor, Java Engine
 
@@ -1550,6 +1597,18 @@ def main():
             # ... submission logic ...
 ```
 
+## What Changed in Fall 2026
+
+The design above is the first version. For the Fall 2026 labs I rebuilt the grader around one reusable Java 17 harness, and the Python conductor now sits in an archive.
+
+- **Rubrics live next to the tests.** Each JUnit test carries a `@GradedTest` annotation with its order, title, and point value, so the rubric and the check that enforces it cannot drift apart.
+- **Each lab is self-contained.** A PowerShell build copies the shared harness into every lab and packages it as a Gradescope-ready ZIP. Placeholder tests, missing libraries, and malformed archives stop the build.
+- **Validation runs in a container.** A Docker check uses the same Ubuntu and Java family as the Gradescope image and runs the reference solution plus targeted wrong answers before anything is uploaded.
+- **Failures stay local.** A missing method or a misnamed field fails only the rubric rows that depend on it, and larger rows award whole-point partial credit.
+- **Filename mistakes are recovered, not punished.** Unambiguous file and class-name corrections happen in the staged grading copy and are disclosed in the result summary.
+
+Tests call into student code through reflection, so a missing method produces useful grading feedback for that row.
+
 ## Conclusion
 
 By treating grading as a software engineering problem, we turned a multi-day ordeal into a process that takes minutes. The combination of the **Strategy Pattern** for extensibility, **Frankenstein** code manipulation for deep testing, and **Local LLMs** for semantic checks creates a robust, scalable system that serves hundreds of students efficiently.
@@ -1559,7 +1618,7 @@ By treating grading as a software engineering problem, we turned a multi-day ord
 # Uploading Files to GoFile.io From a GitHub Action
 
 URL: https://www.ahnafnafee.dev/blog/gofile-upload-github-action
-Published: 2022-10-01 (updated 2026-05-20)
+Published: 2022-10-01 (updated 2026-12-03)
 Summary: I built a GitHub Action that uploads any file from your CI/CD workflow to GoFile.io and hands you back a public URL plus QR code. Here's why GoFile, the API gotchas I hit, and the v3 rewrite when GoFile changed their API in late 2025.
 Topics: GitHub Actions, CI/CD, DevOps, File Sharing, Automation, Open Source
 
@@ -1622,19 +1681,19 @@ That's the whole pattern: upload, capture the URL output, hand it to the next st
 
 ## How It Works Under the Hood
 
-The action is about 60 lines of JavaScript running on the `node16` runtime (no Docker, no cold start). The flow is:
+The action is about 100 lines of JavaScript across `index.js` and `gofile.js`, declared on the `node16` runtime (no Docker, no cold start). The flow is:
 
 1. Read the `file` and optional `token` inputs via `@actions/core`.
-2. Build a multipart form body with the file stream and, if present, the token.
-3. POST it to GoFile's `/uploadFile` endpoint.
-4. Parse the response (`url` and `qrcode` are both server-generated).
-5. Set them as workflow outputs with `core.setOutput()`.
+2. Build a multipart form body with the file stream. If a token is set, send it as a `Bearer` authorization header.
+3. POST it to `https://upload.gofile.io/uploadfile`.
+4. Read the download page URL from the response, and build a QR code URL for that page with the qrserver.com API.
+5. Set both as workflow outputs with `core.setOutput()`.
 
 ```mermaid
 graph LR
     A[Workflow step] -->|file, token| B[action-upload-gofile]
-    B -->|POST /uploadFile<br/>multipart| C[GoFile API]
-    C -->|url, qrcode<br/>JSON response| B
+    B -->|POST /uploadfile<br/>multipart| C[GoFile API]
+    C -->|download page URL<br/>JSON response| B
     B -->|outputs.url<br/>outputs.qrcode| D[Next workflow step]
 ```
 
@@ -1651,13 +1710,13 @@ There's no retry loop, no chunked upload, no resumable transfer. GoFile's HTTP l
 
 In late 2025, GoFile shipped a new API with breaking changes to the upload endpoint and the response shape. The old `v2.x` codepath stopped working. **v3.0.0** (released December 13, 2025) reimplements the upload path against the new API.
 
-The breaking-change story is mostly boring from the action's user-facing perspective — the inputs and outputs didn't change. But if you were pinned to `@v2.1.0` and started seeing `400` responses in your workflow logs in early 2026, that's the explanation: bump to `@v3` and you're back online.
+From the user's side, the breaking change was mostly boring: the inputs and outputs didn't change. But if you were pinned to `@v2.1.0` and started seeing `400` responses in your workflow logs in early 2026, that's the explanation: bump to `@v3.0.0` and you're back online.
 
-The release cadence going forward is "patch on `@v3` when GoFile changes within the v3 contract; major-bump when they break it again." The repo's [releases page](https://github.com/ahnafnafee/action-upload-gofile/releases) tracks every change.
+The plan going forward is a patch release when GoFile changes within the v3 contract and a major bump when they break it again. There is no floating `@v3` tag yet, so pin the full version. The repo's [releases page](https://github.com/ahnafnafee/action-upload-gofile/releases) tracks every change.
 
 ## Try It Yourself
 
-The action is on the [GitHub Marketplace](https://github.com/marketplace/actions/upload-to-gofile-io) and the source is at [github.com/ahnafnafee/action-upload-gofile](https://github.com/ahnafnafee/action-upload-gofile). Pin to `@v3` for safety patches or `@v3.0.0` if you want manual control over upgrades.
+The action is on the [GitHub Marketplace](https://github.com/marketplace/actions/upload-to-gofile-io) and the source is at [github.com/ahnafnafee/action-upload-gofile](https://github.com/ahnafnafee/action-upload-gofile). Pin to `@v3.0.0`, which is the current release; the repository does not publish a floating `@v3` tag yet.
 
 Credits where due: this action extends [@rnkdsh/action-upload-diawi](https://github.com/rnkdsh/action-upload-diawi). The Diawi action's clean output wiring was the template — GoFile API specifics, the QR code output, and the v3 rewrite are this project's contributions.
 
@@ -2077,11 +2136,11 @@ The "one-size-fits-all" approach is suboptimal. Future pipelines should incorpor
 # SongMirror
 
 URL: https://www.ahnafnafee.dev/portfolio/songmirror
-Published: 2026-07-11 (updated 2026-10-21)
-Summary: Self-hosted playlist and favorites sync, multi-source merges, account-to-account transfers, and scheduled backups across streaming services and your own music library.
+Published: 2026-07-11 (updated 2026-12-03)
+Summary: Self-hosted playlist, favorites, and saved-album sync, multi-source merges, account-to-account transfers, and scheduled backups across streaming services, regional platforms, and your own music servers.
 Stack: python, typescript, react, docker, tailwindcss, rest-api
 
-SongMirror is the self-hosted music app I built to keep libraries connected across services. Run the official Docker image to use its browser interface and scheduler, with playlist and favorites syncs, multi-source merges, one-off transfers, track-list imports, and metadata backups. A FastAPI backend and React interface share the same Python engine as the headless CLI, so the browser and scheduled jobs apply the same matching and removal rules.
+SongMirror is the self-hosted music app I built to keep libraries connected across services. Run the official Docker image to use its browser interface and scheduler, with playlist, favorites, and saved-album syncs, multi-source merges, one-off transfers, track-list imports, and metadata backups. A FastAPI backend and React interface share the same Python engine as the headless CLI, so the browser and scheduled jobs apply the same matching and removal rules.
 
 <AppDownloadCTA
   heading='Run the Official Docker Image'
@@ -2091,27 +2150,32 @@ SongMirror is the self-hosted music app I built to keep libraries connected acro
   documentation='https://github.com/ahnafnafee/songmirror/blob/main/docs/docker-image.md'
 >
 
-Use `ghcr.io/ahnafnafee/songmirror:latest`. Save the [official Compose file](https://raw.githubusercontent.com/ahnafnafee/songmirror/main/docker-compose.yml) as `compose.yaml` in a new folder, open a terminal in that folder, and run:
+Compose pulls the published `ghcr.io/ahnafnafee/songmirror:latest` image. Create the two data folders as your normal user before the first start, because the container runs as a non-root user:
 
 ```bash
-docker compose up -d --pull always --no-build
+git clone https://github.com/ahnafnafee/songmirror.git
+cd songmirror
+mkdir -p data downloads
+docker compose up -d
 ```
 
-Open [localhost:8888](http://localhost:8888), connect services under **Accounts**, then choose **Transfers** for a copy or **Sync** for a scheduled job. Use **Preview** before applying a sync. The image is prebuilt for AMD64 and ARM64, with no Git checkout or environment file required. Configuration and history persist in `./data`, with downloads in `./downloads` by default. Keep the interface on a trusted network because it has no login.
+Open [localhost:8888](http://localhost:8888), connect services under **Accounts**, then choose **Transfers** for a copy or **Sync** for a scheduled job. Use **Preview** before applying a sync. The image is prebuilt for AMD64 and ARM64 and needs no environment file. Configuration and history persist in `./data`, with downloads in `./downloads` by default. Compose binds to loopback; for remote access, turn on owner sign-in under **Settings** and put SongMirror behind an HTTPS reverse proxy. Guided installs for Render, CapRover, and Portainer are in the [user guide](https://github.com/ahnafnafee/songmirror/blob/main/docs/user-guide.md#guided-install).
 
 </AppDownloadCTA>
 
 ## Choose How Your Library Stays Connected
 
-Spotify, TIDAL, Qobuz, Deezer, Amazon Music, Apple Music, and YouTube Music support playlist and native favorites workflows. Jobs can use one source of truth, merge several source playlists into one destination, let a selected authoritative group contribute edits, or reconcile all selected services as N-way peers. Each named job has its own schedule and safety caps.
+Spotify, TIDAL, Qobuz, Deezer, Amazon Music, Apple Music, YouTube Music, and Navidrome/Subsonic support playlist and native favorites workflows. Jobs can use one source of truth, merge several source playlists into one destination, let a selected authoritative group contribute edits, or reconcile all selected services as N-way peers. Each named job has its own schedule and safety caps.
 
-The provider set now extends beyond streaming catalogs. Last.fm contributes listening collections and supports incoming loves; ListenBrainz Loved Recordings can also be a source or, with authorization, a favorites destination. Navidrome/Subsonic supports playlist and starred-song sync against music already on the server. Jellyfin provides playlist browsing alongside a separate local audio mirror. The [provider setup guide](https://github.com/ahnafnafee/songmirror/blob/main/docs/listenbrainz-subsonic.md) explains the newer connections and their capabilities.
+The provider set now extends well beyond those catalogs. SoundCloud, Anghami, Audiomack, Gaana, and JioSaavn sync playlists through signed-in web sessions. Jellyfin, Emby, Plex, Mopidy, and Lyrion Music Server read and edit server playlists using music already indexed on the server. Last.fm contributes listening collections and supports incoming loves, while ListenBrainz handles playlists and Loved Recordings, with writes enabled by a user token. QQ Music, LINE MUSIC, Pandora, Naver Vibe, and NetEase Cloud Music act as sources through public playlist links or a signed-in library. The [playlist adapter guide](https://github.com/ahnafnafee/songmirror/blob/main/docs/music-service-adapters.md) and [ListenBrainz and Subsonic setup](https://github.com/ahnafnafee/songmirror/blob/main/docs/listenbrainz-subsonic.md) list what each connection can read and write.
 
 ## Migrations, Imports, and Backups
 
 A transfer can copy between services or two accounts on the same service, using a library selection or public playlist URL. YouTube transfers retain video IDs, including regular video playlists. Pause, resume, stop, and manual match review accompany a persistent audit history with confirmed counts and failure details. Restarted copies skip items already in their destination.
 
 Track-list imports accept pasted text and TXT, CSV, TSV, M3U, or M3U8 files, with a review stage before creating or extending a playlist. Scheduled JSON/XML backups preserve an account's playlist metadata independently of sync jobs, with retention controls and run history. Manual exports include a Soundiiz-compatible JSON option.
+
+[Saved albums](https://github.com/ahnafnafee/songmirror/blob/main/docs/saved-albums.md) sync separately from playlists and liked tracks, as a one-time import or a scheduled job. Each destination uses its native album collection where the connection supports one, and portable album groups, such as one private playlist per album, everywhere else.
 
 <figure className='not-prose my-6'>
   <img
@@ -2131,7 +2195,7 @@ ISRC-first resolution falls back to title, artist, duration, and recording-versi
 
 The removal path is opt-in and capped. The CLI previews by default, and the browser exposes a separate Preview action. A services layer serializes engine access for syncs, transfers, and backups; server-sent events report progress without moving reconciliation logic into the web layer.
 
-The Docker image supports AMD64 and ARM64 and runs the browser app and scheduler together. Configuration, credentials, caches, playlist snapshots, and transfer history live in persistent storage. The interface supports 15 languages, including right-to-left Arabic, and offers feature tours for setup.
+The Docker image supports AMD64 and ARM64 and runs the browser app and scheduler together as a non-root user on a read-only root filesystem. Configuration, credentials, caches, playlist snapshots, and transfer history live in persistent storage. An **Activity** page shows the running sync log, downloadable run logs, and an audit log of settings and account changes. Optional owner sign-in protects an instance reachable beyond the local machine. The interface supports 15 languages, including right-to-left Arabic, and offers feature tours for setup.
 
 ## Local Audio and Screenshots
 
@@ -2164,7 +2228,7 @@ The optional audio mirror first copies matches from an existing music library in
   />
 </div>
 
-The [full engineering write-up](/blog/songmirror-playlist-sync) explains reconciliation modes, matching, and the safeguards around unattended writes. SongMirror is MIT-licensed, with source and issue tracking on [GitHub](https://github.com/ahnafnafee/songmirror).
+The [full engineering write-up](/blog/songmirror-playlist-sync) explains reconciliation modes, matching, and the safeguards around unattended writes. SongMirror is MIT-licensed, with source and issue tracking on [GitHub](https://github.com/ahnafnafee/songmirror) and a project site at [songmirror.ahnafnafee.dev](https://songmirror.ahnafnafee.dev).
 
 ---
 
@@ -2194,6 +2258,7 @@ Rally is a mobile-only app backed by a swappable, self-hostable stack:
 
 - Nine sports on one map, tennis, pickleball, soccer, basketball, baseball, football, volleyball, badminton, and cricket, each with sport-aware attributes.
 - Live free, busy, or full status with surface, lights, price, and hours, plus filters for free-now, lights, indoor, and surface type.
+- Map search that finds Rally venues by name, not just street addresses.
 - Crowdsourced court adds that publish only once two nearby players confirm on-site, so no photo spam.
 - Proof-of-presence check-ins by GPS or a court QR code keep the map honest.
 - A full gamification layer: XP, Aces, levels, streaks, earned badges, quests, and Local, Friends, and Global leaderboards.
@@ -2252,7 +2317,7 @@ See it at [rally.ahnafnafee.dev](https://rally.ahnafnafee.dev).
 # Pinned Calendar
 
 URL: https://www.ahnafnafee.dev/portfolio/pinned-calendar
-Published: 2026-06-03 (updated 2026-10-21)
+Published: 2026-06-03 (updated 2026-12-03)
 Summary: An offline Android agenda and recurring-task app, now on Google Play. Keep events and to-dos in one persistent notification, with actionable reminders and an adjustable layout.
 Stack: kotlin, android, android-studio
 
@@ -2275,63 +2340,63 @@ Grant **Calendar** access and allow notifications, then enable **Pin to notifica
 
 The pin combines calendar entries and to-dos in day groups with per-calendar colors and task-priority accents. Choose a three-day, current-week, seven-day, or fourteen-day window, then filter calendars and cap the item count. Compact, Cozy, Comfortable, and Custom density settings work with a live collapsed/expanded preview, row limits, and heading controls.
 
-An accidental dismissal triggers a delete-intent receiver that rebuilds the notification. The app switch turns it off explicitly; optional swipe-twice-to-remove does the same after two quick dismissals. Boot and app-update receivers restore the schedule, while WorkManager and a calendar observer refresh the contents without a foreground service.
+An accidental dismissal triggers a delete-intent receiver that rebuilds the notification. The app switch turns it off explicitly; optional swipe-twice-to-remove does the same after two quick dismissals. A priority setting places the pin at Top, Normal, or Silent, and Top keeps it above everyday notifications without a sound or pop-up. Boot and app-update receivers restore the schedule, while WorkManager and a calendar observer refresh the contents without a foreground service. An allow-while-idle alarm at local midnight refreshes the pin directly, so Today and Tomorrow are correct in the morning even after Doze defers background work.
 
 ## Recurring Tasks and Actionable Reminders
 
 Tasks have due dates and times, notes, and priorities, with Overdue, Today, Upcoming, and Completed groups. Unfinished work carries forward. Daily, weekly, monthly, and yearly recurrence can be customized with intervals, weekdays, an end date, or an occurrence limit. Completing a recurring task advances it to the first upcoming occurrence while preserving month-end and local-time scheduling intent.
 
-Due-time reminders remain separate from the agenda pin. **Done** completes the occurrence directly from the notification, and **Snooze** delays its reminder for 30 minutes without changing the original due time. AlarmManager uses exact alarms when access permits and falls back to inexact delivery when it does not.
+Due-time reminders remain separate from the agenda pin. **Mark done** completes the occurrence directly from the notification, and **Snooze 30 min** delays its reminder without changing the original due time. AlarmManager uses exact alarms for reminders and the midnight refresh when access permits, and falls back to inexact delivery when it does not.
 
 ## Local Storage and a Testable Core
 
 Calendar events come from Android's Calendar Provider, so the app works with calendars already synced to the device. DataStore stores tasks and preferences locally. The manifest omits `INTERNET`, and application cloud backup is disabled. The [privacy policy](https://pinnedcalendar.ahnafnafee.dev/privacy/) documents what stays on the phone.
 
-Pure-Kotlin windowing, day grouping, and content construction keep date logic independent of Android. Injected clocks and recurrence tests cover boundary cases, while receiver and scheduling tests exercise the platform layer. The UI uses Jetpack Compose, Material 3, and custom RemoteViews, with Material You colors, AMOLED black, selectable fonts, and 15 languages including right-to-left Arabic.
+Pure-Kotlin windowing, day grouping, and content construction keep date logic independent of Android. Injected clocks and recurrence tests cover boundary cases, while receiver and scheduling tests exercise the platform layer. The UI uses Jetpack Compose, Material 3, and custom RemoteViews, with wallpaper-based Material You colors, six accent seeds, four palette styles, AMOLED black, and five fonts. The app ships in 15 languages, including right-to-left Arabic, and on Android 13 and newer a Language setting under Appearance changes the app, the pinned notification, and reminders without changing the system language.
 
 ## Screenshots and Engineering Write-Up
 
 <div className='not-prose my-6 grid grid-cols-2 gap-3'>
   <img
     src='/images/pinned-calendar-store-agenda.png'
-    alt='Pinned Calendar Play Store screenshot showing the persistent agenda in the Android notification shade'
+    alt='Pinned Calendar Play Store screenshot titled Your week, pinned, showing the agenda in the Android notification shade'
     loading='lazy'
     className='w-full rounded-xl border border-gray-200 dark:border-gray-800'
   />
   <img
     src='/images/pinned-calendar-store-week.png'
-    alt='Pinned Calendar Play Store screenshot showing a week overview and task groups with due dates and priorities'
+    alt='Pinned Calendar Play Store screenshot showing the week overview card with a per-day chart of 7 events and 7 to-dos'
     loading='lazy'
     className='w-full rounded-xl border border-gray-200 dark:border-gray-800'
   />
   <img
     src='/images/pinned-calendar-store-controls.png'
-    alt='Pinned Calendar Play Store screenshot showing live notification preview and layout controls'
+    alt='Pinned Calendar Play Store screenshot showing the live notification layout preview'
     loading='lazy'
     className='w-full rounded-xl border border-gray-200 dark:border-gray-800'
   />
   <img
     src='/images/pinned-calendar-store-appearance.png'
-    alt='Pinned Calendar Play Store screenshot showing theme, AMOLED, accent, palette, and font controls'
+    alt='Pinned Calendar Play Store screenshot showing six accent colors, four palette styles, and font choices'
     loading='lazy'
     className='w-full rounded-xl border border-gray-200 dark:border-gray-800'
   />
   <img
     src='/images/pinned-calendar-store-privacy.png'
-    alt='Pinned Calendar Play Store graphic explaining on-device storage, no sign-in, and the free open-source app'
+    alt='Pinned Calendar Play Store graphic listing no account, no ads, no tracking, offline use, open source, and free'
     loading='lazy'
     className='col-span-2 mx-auto w-full max-w-xs rounded-xl border border-gray-200 dark:border-gray-800'
   />
 </div>
 
-The [full write-up](/blog/pinned-calendar) covers recurring-task behavior, reminder actions, and the notification lifecycle. Pinned Calendar is MIT-licensed, with [source on GitHub](https://github.com/ahnafnafee/pinned-calendar), a [project website](https://pinnedcalendar.ahnafnafee.dev), and a public [Google Play listing](https://play.google.com/store/apps/details?id=dev.ahnafnafee.pinnedcalendar).
+The [full write-up](/blog/pinned-calendar) covers recurring-task behavior, reminder actions, and the notification lifecycle. Every feature is free. The Play build has an optional tip jar under **Settings > Support development** that unlocks nothing, next to a Rate on Google Play row, and the project also accepts [Ko-fi](https://ko-fi.com/ahnafnafee) and [GitHub Sponsors](https://github.com/sponsors/ahnafnafee) support. Pinned Calendar is MIT-licensed, with [source on GitHub](https://github.com/ahnafnafee/pinned-calendar), a [project website](https://pinnedcalendar.ahnafnafee.dev), and a public [Google Play listing](https://play.google.com/store/apps/details?id=dev.ahnafnafee.pinnedcalendar).
 
 ---
 
 # Player 2
 
 URL: https://www.ahnafnafee.dev/portfolio/player2
-Published: 2022-12-01 (updated 2026-07-14)
+Published: 2022-12-01 (updated 2026-12-03)
 Summary: An AI-assisted matchmaking and social platform for gamers that I revamped, shipped across app stores, and now operate and scale.
 Stack: react-native, expo, react, typescript, next.js, java, spring-boot, postgresql, aws, docker, ci-cd, android, ios
 
@@ -2348,20 +2413,23 @@ Player 2 is an AI-assisted matchmaking and social platform for gamers across PC,
 
 ## What I Built
 
-Player 2 spans eight repositories and every layer of the stack:
+Player 2 spans ten repositories and every layer of the stack:
 
-- **Mobile app** in Expo and React Native, shipping in four languages with full right-to-left support for Arabic, released through EAS with over-the-air patch updates.
+- **Mobile app** in Expo and React Native, shipping in fifteen languages with full right-to-left support for Arabic, released through EAS with over-the-air patch updates.
 - **Web client** as a TanStack Start app on a single Cloudflare Worker, serving both the marketing site and a browser version of the product.
 - **Backend** in Spring Boot 4 and Java 25, built as a modular monolith on PostgreSQL 17, with real-time chat and presence over STOMP WebSockets and Redis.
 - **Infrastructure** self-hosted on Hetzner and Coolify, with Terraform, Grafana Cloud, and OpenTelemetry for provisioning and observability, all behind Cloudflare.
-- **Supporting services** including an admin console, a self-built deep-link service that replaced a paid vendor, and the full marketing and app store optimization workstream.
+- **Supporting services** including an admin console, a self-built deep-link service that replaced a paid vendor, a self-hosted CI runner fleet, and the full marketing and app store optimization workstream.
 
 ## Highlights
 
 - Personality-based matchmaking using cosine and game-library similarity with a diversity re-rank.
 - A transparent, two-stage recommendation feed that learns from seen, tap, and dismiss signals.
+- Game libraries linked from Steam, Xbox, PlayStation, Epic, GOG, EA, Nintendo, and Battle.net, with playtime synced from the stores that report it.
+- Live tournament brackets inside Playgrounds, plus game pages with critic scores, Steam reviews, and HowLongToBeat times.
+- Automated moderation that checks posts and chat as they are written, backed by an admin review console.
 - Self-hosted replacements for paid platform, deep-link, and monitoring services.
-- App store optimization with listings localized into nine languages and a repeatable Figma screenshot pipeline.
+- App store optimization with listings localized into fifteen languages and store graphics rendered from code.
 
 ## Full Write-Up
 
@@ -2369,44 +2437,44 @@ I broke down the whole effort across infrastructure, product, and marketing in a
 
 ## Press
 
-- [Dynasty 11 Studios Announces Foray into Social Networking with the Player 2 Platform for Gamers](https://markets.businessinsider.com/news/stocks/dynasty-11-studios-announces-foray-into-social-networking-with-the-player-2-platform-for-gamers-1031485933)
+- [Dynasty 11 Studios Announces Foray into Social Networking with the Player 2 Platform for Gamers](https://web.archive.org/web/20250803202448/https://markets.businessinsider.com/news/stocks/dynasty-11-studios-announces-foray-into-social-networking-with-the-player-2-platform-for-gamers-1031485933)
 
 ## Screenshots
 
 <div className='not-prose my-6 grid grid-cols-2 gap-3 sm:grid-cols-3'>
   <img
     src='/images/player2/player2-matchmaking.webp'
-    alt='Player 2 matchmaking screen suggesting a compatible player'
+    alt='Player 2 matchmaking card suggesting a compatible teammate with a bio, favorite games, and game library'
     loading='lazy'
     className='w-full rounded-xl border border-gray-200 dark:border-gray-800'
   />
   <img
-    src='/images/player2/player2-communities.webp'
-    alt='Player 2 Playgrounds communities screen'
+    src='/images/player2/player2-tournaments.webp'
+    alt='Player 2 events screen with live CS2 and Rocket League tournament brackets inside a Playground'
     loading='lazy'
     className='w-full rounded-xl border border-gray-200 dark:border-gray-800'
   />
   <img
     src='/images/player2/player2-gamehub.webp'
-    alt='Player 2 GameHub personalized social feed'
+    alt='Player 2 GameHub feed with a daily streak, live brackets from your Playgrounds, and recommended games'
     loading='lazy'
     className='w-full rounded-xl border border-gray-200 dark:border-gray-800'
   />
   <img
     src='/images/player2/player2-game-library.webp'
-    alt='Player 2 game library with critic and player scores'
+    alt='Player 2 game library grouping favorites and linked Steam and Xbox games'
     loading='lazy'
     className='w-full rounded-xl border border-gray-200 dark:border-gray-800'
   />
   <img
     src='/images/player2/player2-lfg.webp'
-    alt='Player 2 Looking for Group hub'
+    alt='Player 2 Looking for Group hub listing open squads for Valorant, Warframe, and Sea of Thieves'
     loading='lazy'
     className='w-full rounded-xl border border-gray-200 dark:border-gray-800'
   />
   <img
     src='/images/player2/player2-player-card.webp'
-    alt='Customizable Player 2 profile and Player Card'
+    alt='A customizable Player 2 Player Card with linked platforms, a banner, and favorite games'
     loading='lazy'
     className='w-full rounded-xl border border-gray-200 dark:border-gray-800'
   />
@@ -2424,7 +2492,7 @@ I broke down the whole effort across infrastructure, product, and marketing in a
 # Upload Files to GoFile.io — GitHub Action
 
 URL: https://www.ahnafnafee.dev/portfolio/action-upload-gofile
-Published: 2022-10-01 (updated 2026-05-20)
+Published: 2022-10-01 (updated 2026-12-03)
 Summary: A GitHub Action that uploads any file from your CI/CD workflow to GoFile.io and returns a public URL plus QR code — no S3 bucket, no auth dance, one step in your YAML.
 Stack: github-actions, ci-cd, node-js, javascript, rest-api
 
@@ -2432,7 +2500,7 @@ Stack: github-actions, ci-cd, node-js, javascript, rest-api
 
 `action-upload-gofile` is a JavaScript-based GitHub Action that uploads any file from a CI/CD workflow to [GoFile.io](https://gofile.io) and returns a public URL plus a QR code as workflow outputs. It's built for the boring-but-common need to share a build artifact — an APK, an IPA, a debug log, a screenshot bundle — without standing up an S3 bucket, configuring an IAM policy, or asking the recipient to authenticate against GitHub just to download a file.
 
-The action runs on the standard `node16` runtime that ships with every GitHub-hosted runner, so there's no Docker pull and no cold-start tax. Drop two lines into your workflow YAML, pipe an optional GoFile API token through `secrets`, and the next step gets a public URL it can post to Slack, email, or a PR comment.
+The action is plain JavaScript that runs directly on the runner, so there is no Docker pull and no cold-start tax. Drop two lines into your workflow YAML, pipe an optional GoFile API token through `secrets`, and the next step gets a public URL it can post to Slack, email, or a PR comment.
 
 ## Features
 
@@ -2441,12 +2509,12 @@ The action runs on the standard `node16` runtime that ships with every GitHub-ho
 - Optional `token` input for higher rate limits and access to private buckets.
 - Anonymous mode for quick artifact shares — no GoFile account required.
 - File-agnostic: APKs, IPAs, ZIPs, build logs, screenshots, JSON dumps — anything under GoFile's size cap.
-- Updated for the v3.0.0 GoFile API (Dec 2025); the `@v3` tag tracks GoFile's current API contract.
+- Updated for the v3.0.0 GoFile API (Dec 2025).
 
 ## Built With
 
 - **[Node.js 16](https://nodejs.org/)** — The default GitHub-hosted runner runtime. No additional setup, no Docker pull.
-- **[GoFile REST API](https://gofile.io/api)** — A single `POST /uploadFile` call carries the multipart body; GoFile's response includes the public URL and a server-generated QR code.
+- **[GoFile REST API](https://gofile.io/api)**: a single `POST` to `upload.gofile.io/uploadfile` carries the multipart body, with the optional token as a `Bearer` header. The response's download page becomes the `url` output, and the `qrcode` output is a QR image URL for that page from the qrserver.com API.
 - **[@actions/core](https://github.com/actions/toolkit/tree/main/packages/core)** — The GitHub Actions Toolkit primitive for reading inputs and setting workflow outputs.
 
 ## Use Cases
@@ -2494,7 +2562,7 @@ The token lifts rate limits and lets you upload into a private bucket. Store it 
 - **v2.1.0** (Oct 2022) — Added `serverName` input for specifying a GoFile server bucket.
 - **v2.0.1** (Aug 2022) — Initial stable release.
 
-Pin to a major tag (`@v3`) to receive patch updates automatically; pin to a full version (`@v3.0.0`) if you'd rather opt in manually.
+Pin to `@v3.0.0`. Only `v1` and `v2` have floating major tags, so `@v3` does not resolve yet.
 
 ## Credits
 
@@ -2530,71 +2598,135 @@ Stack: aws, serverless, cloud, javascript, discord, expo, webhook
 # Bookworm
 
 URL: https://www.ahnafnafee.dev/portfolio/bookworm
-Published: 2022-05-01
-Summary: 📚 Bookworm is a mobile-targeted website where book lovers can search and store books they have read in their library
-Stack: react, next.js, typescript, javascript, Tailwindcss, supabase, chakraui, postgresql
+Published: 2022-05-01 (updated 2026-12-03)
+Summary: A private book library with no email and no password. Sign up with a 16-digit account number, then save books you have read, wishlist the next ones, and search Google Books and the weekly NYT Best Sellers.
+Stack: react, next.js, typescript, tailwindcss, postgresql
 
 ## Overview
 
-Bookworm is a mobile-targeted website where book lovers can search and store books they have read in their library.
-They will also be able to wish-list books they want to read. It’s an all-in-one book tracker.
+Bookworm is a personal book library. You save what you have read, keep a wishlist of what you want to read next, and
+search Google Books and the weekly NYT hardcover fiction best sellers. There is no email and no password: signup
+generates a 16-digit account number, shows it once, and that number is the only way back in. The idea comes from how
+Mullvad VPN handles accounts.
+
+I first built Bookworm in 2022 on Supabase and Chakra UI. In 2026 I rebuilt it from scratch on Next.js 16, React 19,
+Drizzle ORM, and Neon Postgres. The [blog post](/blog/bookworm-privacy-first-library) covers the rebuild in depth.
 
 ## Features
 
-- ❤ Minimal: Minimalist UI for the most essential features
-- 🔌 Real-time search: Search books by name, author, genre etc
+- **Personal library**: add any book, rate it from 1 to 5, or remove it.
+- **Wishlist**: save books for later and move them to the library in one click.
+- **Search**: Google Books queries with edition deduplication, cover-first ranking, exact-phrase boosting, and
+  `intitle:`, `inauthor:`, `isbn:`, and `subject:` operators.
+- **Discover**: live NYT hardcover fiction best sellers, refreshed on the server every 24 hours.
+- **Book details**: cover, description, publisher, publish date, page count, ISBN, and average rating.
+- **Account-number login**: a 16-digit credential split into an indexed lookup prefix and an argon2id-hashed
+  remainder, with revocable opaque sessions in Postgres.
+- **Responsive layout**: a bottom tab bar on phones and a sidebar on desktop, with light and dark themes.
 
 ## Built With
 
-- [Next.js](https://nextjs.org/) - Used for the frontend as well all middleware applications for the app.
-  Handles most server-side capabilities as well
-
-- [Supabase](https://www.supabase.com) - Used for the frontend as well all middleware applications for the app.
-  Handles most server-side capabilities as well
+- [Next.js 16](https://nextjs.org/) with the App Router, Server Components, and Server Actions
+- [Drizzle ORM](https://orm.drizzle.team/) on [Neon Postgres](https://neon.tech/) through the Vercel Marketplace
+- [Tailwind CSS v4](https://tailwindcss.com/) and [shadcn/ui](https://ui.shadcn.com/)
+- [Vercel](https://vercel.com/) hosting, with a daily Vercel Cron job that pre-warms the NYT cache
 
 ## Screenshots
 
-![Screenshot 1](https://ik.imagekit.io/8ieg70pvks/portfolio/bookworm_ss_01.png?ik-sdk-version=javascript-1.4.3&updatedAt=1671244590863)
+<img
+  src='/images/bookworm-landing-desktop-light.png'
+  alt='Bookworm landing page with rows of current NYT best-seller covers framing the hero and the sign-up button'
+  className='w-full rounded-lg'
+/>
+
+<img
+  src='/images/bookworm-landing-desktop-dark.png'
+  alt='Bookworm landing page in dark mode with the same book-cover marquee'
+  className='w-full rounded-lg'
+/>
+
+<img
+  src='/images/bookworm-auth-desktop-light.png'
+  alt='Bookworm login form with Log in and Sign up tabs and a single account number field'
+  className='w-full rounded-lg'
+/>
 
 ---
 
 # PostScript Preview
 
 URL: https://www.ahnafnafee.dev/portfolio/postscript-preview
-Published: 2021-11-01
-Summary: 💻 PostScript Preview is an extension that helps to preview EPS and PS files in Visual Studio Code
-Stack: typescript, vscode, javascript, node.js, bash
+Published: 2021-11-01 (updated 2026-12-03)
+Summary: A Visual Studio Code extension that previews PostScript and EPS files beside their source, with multi-page navigation, pan and zoom, automatic refresh on save, and Ghostscript console output.
+Stack: typescript, vscode, javascript, node.js, github-actions
 
 <div className='row-center'>
   <a href='https://marketplace.visualstudio.com/items?itemName=ahnafnafee.postscript-preview'>
     <img
       src='https://img.shields.io/visual-studio-marketplace/v/ahnafnafee.postscript-preview?logo=visualstudiocode&style=for-the-badge'
-      alt='Version'
+      alt='VS Code Marketplace version badge'
     />
   </a>
   <a href='https://marketplace.visualstudio.com/items?itemName=ahnafnafee.postscript-preview'>
     <img
       src='https://img.shields.io/visual-studio-marketplace/r/ahnafnafee.postscript-preview?logo=visualstudiocode&style=for-the-badge'
-      alt='Rating'
+      alt='VS Code Marketplace rating badge'
     />
   </a>
   <a href='https://marketplace.visualstudio.com/items?itemName=ahnafnafee.postscript-preview'>
     <img
       src='https://img.shields.io/visual-studio-marketplace/azure-devops/installs/total/ahnafnafee.postscript-preview?logo=visualstudiocode&style=for-the-badge'
-      alt='Installs'
+      alt='VS Code Marketplace installs badge'
+    />
+  </a>
+  <a href='https://open-vsx.org/extension/ahnafnafee/postscript-preview'>
+    <img
+      src='https://img.shields.io/open-vsx/v/ahnafnafee/postscript-preview?label=Open%20VSX&style=for-the-badge'
+      alt='Open VSX version'
     />
   </a>
 </div>
 
 ## Overview
 
-PostScript Preview is an extension that helps to preview EPS and PS files in Visual Studio Code. It supercharges
-how your view PostScript files by also allowing to pan and zoom the image. You can also change the preview
-background for extra customizations.
+PostScript Preview lets you view `.ps` and `.eps` output without leaving Visual Studio Code. Open a PostScript file,
+select the preview icon in the editor title bar, and the rendered page appears beside the source. It is available on
+the [Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=ahnafnafee.postscript-preview) and
+on [Open VSX](https://open-vsx.org/extension/ahnafnafee/postscript-preview) for VSCodium and other compatible editors.
 
-## Screenshots
+## Features
 
-![Screenshot 1](https://ik.imagekit.io/8ieg70pvks/portfolio/pp_ss_01.gif?ik-sdk-version=javascript-1.4.3&updatedAt=1671244656231)
+- **Live preview** of PostScript and EPS output next to the source file.
+- **Multi-page navigation** with previous and next controls, plus a page number field to jump directly to a page.
+- **Pan and zoom** on the SVG output for inspecting fine detail.
+- **Automatic refresh** whenever the source file is saved.
+- **Theme-aware interface** that follows the light or dark editor theme.
+- **Custom background color** for transparent artwork.
+- **Ghostscript console output** from `==`, `print`, and other operators in a dedicated Output channel.
+- **Configurable tool paths** for Conda environments and other non-standard installations.
+
+## How It Works
+
+The extension delegates conversion to command-line tools. Ghostscript's `ps2pdf` (`gswin64c.exe` on Windows) turns
+the PostScript or EPS file into a PDF, Poppler's `pdfinfo` counts the pages, and `pdftocairo` converts the selected page
+to SVG for the webview. The paths to all three tools can be overridden in settings with
+`postscript-preview.path.ps2pdf`, `postscript-preview.path.pdftocairo`, and `postscript-preview.path.pdfinfo`.
+
+Install Ghostscript and Poppler before using the extension. On macOS, `brew install ghostscript poppler` covers both. On
+Ubuntu and Debian, install `ghostscript` and `poppler-utils`. On Windows, install Ghostscript with Chocolatey and the
+prebuilt Poppler release from [poppler-windows](https://github.com/oschwartz10612/poppler-windows/releases/latest). The
+[README](https://github.com/ahnafnafee/PostScript-Preview#requirements) has the full setup steps.
+
+The project has unit tests for preview behavior and integration tests that run inside a real Visual Studio Code host,
+both in CI alongside CodeQL analysis.
+
+## Demo
+
+<img
+  src='/images/postscript-preview-demo.gif'
+  alt='PostScript Preview rendering a PostScript document beside its source in Visual Studio Code'
+  className='w-full rounded-lg'
+/>
 
 ---
 
@@ -2994,7 +3126,7 @@ Stack: firebase, java, kotlin, adobe-xd, android-studio, trello
 
 ## Overview
 
-Bookworm is an app that works similarly to the Tinder app, where instead of matching with a potential partner,
+Roomie is an app that works similarly to the Tinder app, where instead of matching with a potential partner,
 the user will be able to match with a potential roommate. It is targeted towards college students people are looking
 for roommates. They are able to input their major, hobbies, and other preferences as well as their school or their
 general location where they are looking for roommates. The app will then generate potential roommates with similar

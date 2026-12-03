@@ -41,43 +41,43 @@
   Summary: How I turned an early-stage research idea about cycling games, brain sensing and rider absorption into a five-minute lightning talk for the first School of Computing PhD Research Symposium at George Mason University.
   Topics: Research, Human-Computer Interaction, Exergames, Machine Learning, Public Speaking
 
-- [Airlock: Private File Transfer Across Your Own Devices](https://www.ahnafnafee.dev/blog/airlock-private-tailscale-file-transfer) — published 2026-08-17
+- [Airlock: Private File Transfer Across Your Own Devices](https://www.ahnafnafee.dev/blog/airlock-private-tailscale-file-transfer) — published 2026-08-17, updated 2026-12-03
   Summary: How I built Airlock, a self-hosted PWA for moving files between your own devices over Tailscale. Files are chunked and encrypted in the browser before upload, then resume, deduplicate, and expire after collection without the server ever receiving the key.
   Topics: Privacy, Tailscale, Go, PWA, Encryption, Self-Hosted
 
-- [Revamping and Scaling Player 2: Infrastructure, Product, and Marketing](https://www.ahnafnafee.dev/blog/building-player-2-sole-developer) — published 2026-07-14
-  Summary: How I revamped an established gaming social app end to end, shipped it across the App Store and Play Store, and operationalized and scaled it: self-hosted infrastructure on Hetzner and Coolify, a modular Spring Boot backend, an Expo mobile app and a TanStack web client, app store optimization in nine languages, and an analytics-driven feedback loop.
+- [Revamping and Scaling Player 2: Infrastructure, Product, and Marketing](https://www.ahnafnafee.dev/blog/building-player-2-sole-developer) — published 2026-07-14, updated 2026-12-03
+  Summary: How I revamped an established gaming social app end to end, shipped it across the App Store and Play Store, and operationalized and scaled it: self-hosted infrastructure on Hetzner and Coolify, a modular Spring Boot backend, an Expo mobile app and a TanStack web client, app store optimization in fifteen languages, and an analytics-driven feedback loop.
   Topics: Full-Stack Engineering, Infrastructure, Mobile Development, Marketing, App Store Optimization
 
-- [SongMirror: Self-Hosted Playlist Sync, Transfers, and Backups](https://www.ahnafnafee.dev/blog/songmirror-playlist-sync) — published 2026-07-13, updated 2026-10-21
-  Summary: Keep playlists and favorites connected across streaming services and your own music library. How I built SongMirror with scheduled merge syncs, account-to-account transfers, editable matches, and playlist backups.
+- [SongMirror: Self-Hosted Playlist Sync, Transfers, and Backups](https://www.ahnafnafee.dev/blog/songmirror-playlist-sync) — published 2026-07-13, updated 2026-12-03
+  Summary: Keep playlists, favorites, and saved albums connected across streaming services and your own music servers. How I built SongMirror with scheduled merge syncs, account-to-account transfers, editable matches, and playlist backups.
   Topics: Music Sync, Self-Hosted, Python, Automation, APIs
 
 - [Building Rally: A Live, Crowdsourced Court Map That Stays Honest](https://www.ahnafnafee.dev/blog/rally-crowdsourced-court-map) — published 2026-07-11, updated 2026-07-23
   Summary: How I built Rally, a gamified, crowdsourced map of 1,450,000+ courts and fields across nine sports worldwide, using an Expo and React Native app on Supabase Postgres with PostGIS, a Cloudflare D1 edge replica for court reads, GPS proof-of-presence check-ins, and server-side-only scoring so the crowdsourced map stays trustworthy.
   Topics: React Native, Supabase, PostGIS, Maps, Mobile, Crowdsourcing
 
-- [Pinned Calendar: An Offline Agenda With Recurring Tasks for Android](https://www.ahnafnafee.dev/blog/pinned-calendar) — published 2026-06-06, updated 2026-10-21
+- [Pinned Calendar: An Offline Agenda With Recurring Tasks for Android](https://www.ahnafnafee.dev/blog/pinned-calendar) — published 2026-06-06, updated 2026-12-03
   Summary: Your calendar and recurring tasks, visible in one persistent Android notification. How I built Pinned Calendar with actionable reminders, an adjustable agenda layout, and on-device storage, now available on Google Play.
   Topics: Android, Kotlin, Jetpack Compose, Privacy, Mobile
 
 - [Bringing Real Tooling to Ollama Modelfiles](https://www.ahnafnafee.dev/blog/modelfile-syntax-extension) — published 2026-05-15, updated 2026-07-22
-  Summary: How I built a VSCode-family extension that brings syntax highlighting, an 18-rule linter, hover documentation, autocomplete, and 26+ snippets to Ollama Modelfiles — so the next time you scaffold a custom GGUF runtime, your editor catches the foot-guns before `ollama create` does.
+  Summary: How I built a VSCode-family extension that brings syntax highlighting, an 18-rule linter, hover documentation, autocomplete, and 32 snippets to Ollama Modelfiles, so the next time you scaffold a custom GGUF runtime, your editor catches the foot-guns before `ollama create` does.
   Topics: Developer Tools, VSCode Extension, Ollama, Local LLM, TypeScript, TextMate Grammar
 
-- [Building a Local LLM-Powered Hybrid OCR Engine](https://www.ahnafnafee.dev/blog/local-llm-pdf-ocr) — published 2026-04-26, updated 2026-10-21
+- [Building a Local LLM-Powered Hybrid OCR Engine](https://www.ahnafnafee.dev/blog/local-llm-pdf-ocr) — published 2026-04-26, updated 2026-12-03
   Summary: Turn scans, handwriting, and page photos into searchable, selectable documents on your own machine. Meet the local OCR engine I built with a browser interface, flexible vision-model support, and PDF, HTML, Markdown, and text export.
   Topics: OCR, LLM, Vision Language Models, AI Engineering, Python, PDF
 
-- [From DOI to Markdown: A Two-Repo Pipeline for Faster Research](https://www.ahnafnafee.dev/blog/doi-paper-scraper) — published 2026-02-25
-  Summary: How DOI Paper Scraper and Papers-to-Markdown work together to convert academic papers into structured Markdown for better reading, search, and research productivity.
+- [From DOI to Markdown: A Two-Repo Pipeline for Faster Research](https://www.ahnafnafee.dev/blog/doi-paper-scraper) — published 2026-02-25, updated 2026-12-03
+  Summary: How DOI Paper Scraper and Papers-to-Markdown work together to convert academic papers into structured Markdown, Kindle EPUBs, and spacious reading PDFs for better reading, search, and research productivity.
   Topics: Research Productivity, Web Scraping, OCR, Python, Markdown, Automation
 
-- [Scaling Education: A Strategy Pattern Approach to Grading at Scale](https://www.ahnafnafee.dev/blog/autograder-architecture) — published 2025-12-11
+- [Scaling Education: A Strategy Pattern Approach to Grading at Scale](https://www.ahnafnafee.dev/blog/autograder-architecture) — published 2025-12-11, updated 2026-12-03
   Summary: Deep dive into building a scalable autograder using Python, Java, and the Strategy Pattern. Learn how we can automate grading for hundreds of students using "Frankenstein" code stitching, dynamic rubrics, and local LLMs.
   Topics: Education Technology, Software Architecture, Python, Java, Automation, LLM
 
-- [Uploading Files to GoFile.io From a GitHub Action](https://www.ahnafnafee.dev/blog/gofile-upload-github-action) — published 2022-10-01, updated 2026-05-20
+- [Uploading Files to GoFile.io From a GitHub Action](https://www.ahnafnafee.dev/blog/gofile-upload-github-action) — published 2022-10-01, updated 2026-12-03
   Summary: I built a GitHub Action that uploads any file from your CI/CD workflow to GoFile.io and hands you back a public URL plus QR code. Here's why GoFile, the API gotchas I hit, and the v3 rewrite when GoFile changed their API in late 2025.
   Topics: GitHub Actions, CI/CD, DevOps, File Sharing, Automation, Open Source
 
@@ -113,23 +113,23 @@
 
 # Portfolio
 
-- [SongMirror](https://www.ahnafnafee.dev/portfolio/songmirror) — 2026-07-11, updated 2026-10-21
-  Summary: Self-hosted playlist and favorites sync, multi-source merges, account-to-account transfers, and scheduled backups across streaming services and your own music library.
+- [SongMirror](https://www.ahnafnafee.dev/portfolio/songmirror) — 2026-07-11, updated 2026-12-03
+  Summary: Self-hosted playlist, favorites, and saved-album sync, multi-source merges, account-to-account transfers, and scheduled backups across streaming services, regional platforms, and your own music servers.
   Stack: python, typescript, react, docker, tailwindcss, rest-api
 
 - [Rally](https://www.ahnafnafee.dev/portfolio/rally) — 2026-06-20, updated 2026-07-23
   Summary: A mobile, gamified, crowdsourced map of 1,450,000+ courts and fields across nine sports worldwide, with live free, busy, or full status verified by the players who actually show up. Built on Expo, Supabase, and Cloudflare.
   Stack: react-native, expo, typescript, supabase, postgresql, serverless, python
 
-- [Pinned Calendar](https://www.ahnafnafee.dev/portfolio/pinned-calendar) — 2026-06-03, updated 2026-10-21
+- [Pinned Calendar](https://www.ahnafnafee.dev/portfolio/pinned-calendar) — 2026-06-03, updated 2026-12-03
   Summary: An offline Android agenda and recurring-task app, now on Google Play. Keep events and to-dos in one persistent notification, with actionable reminders and an adjustable layout.
   Stack: kotlin, android, android-studio
 
-- [Player 2](https://www.ahnafnafee.dev/portfolio/player2) — 2022-12-01, updated 2026-07-14
+- [Player 2](https://www.ahnafnafee.dev/portfolio/player2) — 2022-12-01, updated 2026-12-03
   Summary: An AI-assisted matchmaking and social platform for gamers that I revamped, shipped across app stores, and now operate and scale.
   Stack: react-native, expo, react, typescript, next.js, java, spring-boot, postgresql, aws, docker, ci-cd, android, ios
 
-- [Upload Files to GoFile.io — GitHub Action](https://www.ahnafnafee.dev/portfolio/action-upload-gofile) — 2022-10-01, updated 2026-05-20
+- [Upload Files to GoFile.io — GitHub Action](https://www.ahnafnafee.dev/portfolio/action-upload-gofile) — 2022-10-01, updated 2026-12-03
   Summary: A GitHub Action that uploads any file from your CI/CD workflow to GoFile.io and returns a public URL plus QR code — no S3 bucket, no auth dance, one step in your YAML.
   Stack: github-actions, ci-cd, node-js, javascript, rest-api
 
@@ -137,13 +137,13 @@
   Summary: 🔔 Build/Submit Notification EAS Webhook using Discord
   Stack: aws, serverless, cloud, javascript, discord, expo, webhook
 
-- [Bookworm](https://www.ahnafnafee.dev/portfolio/bookworm) — 2022-05-01
-  Summary: 📚 Bookworm is a mobile-targeted website where book lovers can search and store books they have read in their library
-  Stack: react, next.js, typescript, javascript, Tailwindcss, supabase, chakraui, postgresql
+- [Bookworm](https://www.ahnafnafee.dev/portfolio/bookworm) — 2022-05-01, updated 2026-12-03
+  Summary: A private book library with no email and no password. Sign up with a 16-digit account number, then save books you have read, wishlist the next ones, and search Google Books and the weekly NYT Best Sellers.
+  Stack: react, next.js, typescript, tailwindcss, postgresql
 
-- [PostScript Preview](https://www.ahnafnafee.dev/portfolio/postscript-preview) — 2021-11-01
-  Summary: 💻 PostScript Preview is an extension that helps to preview EPS and PS files in Visual Studio Code
-  Stack: typescript, vscode, javascript, node.js, bash
+- [PostScript Preview](https://www.ahnafnafee.dev/portfolio/postscript-preview) — 2021-11-01, updated 2026-12-03
+  Summary: A Visual Studio Code extension that previews PostScript and EPS files beside their source, with multi-page navigation, pan and zoom, automatic refresh on save, and Ghostscript console output.
+  Stack: typescript, vscode, javascript, node.js, github-actions
 
 - [The Void Above](https://www.ahnafnafee.dev/portfolio/the-void-above) — 2021-04-01
   Summary: 🚀 The Void Above is a new action/adventure game from the developers, Void Gaming.

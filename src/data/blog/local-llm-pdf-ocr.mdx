@@ -5,7 +5,7 @@ featured: true
 author_name: 'Ahnaf An Nafee'
 github_username: 'ahnafnafee'
 published: '04/26/2026'
-updated: '10/21/2026'
+updated: '12/03/2026'
 topics: ['OCR', 'LLM', 'Vision Language Models', 'AI Engineering', 'Python', 'PDF']
 keywords:
   [
@@ -15,6 +15,9 @@ keywords:
     'vision language models',
     'vlm ocr',
     'surya ocr',
+    'lightonocr',
+    'lightonocr 3',
+    'paddleocr vl',
     'olmocr',
     'olmocr 2',
     'qwen2.5 vl',
@@ -57,7 +60,7 @@ Your scans should be as useful as the documents you type: searchable, selectable
   documentation='https://github.com/ahnafnafee/local-llm-pdf-ocr/blob/main/README.md#-getting-started'
 >
 
-In [LM Studio](https://lmstudio.ai/docs/developer/core/server), load a vision model such as `allenai/olmocr-2-7b` and start its local server at `http://localhost:1234/v1`. Install [uv](https://docs.astral.sh/uv/getting-started/installation/) if needed, then run:
+Serve `lightonai/LightOnOCR-3-4B`, the default model, from an OpenAI-compatible server such as llama.cpp, vLLM, or Ollama at `http://localhost:1234/v1`. Use the model's official chat template with thinking disabled, or the text can land in the server's reasoning field instead of the response. Install [uv](https://docs.astral.sh/uv/getting-started/installation/) if needed, then run:
 
 ```bash
 git clone https://github.com/ahnafnafee/local-llm-pdf-ocr.git
@@ -115,19 +118,19 @@ The output keeps the page image visible and adds an invisible text layer. In the
 
 The interface offers **Hybrid**, **Grounded**, and **Text only**, with options that adapt to the selected engine. Hybrid is the starting point for searchable documents because it combines a text detector with a vision model that only needs to transcribe what it sees.
 
-| Engine    | What happens behind the interface                                                       | Choose it for                                                   |
-| --------- | --------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
-| Hybrid    | Surya locates text; the local model transcribes it; alignment connects words to regions | Scans, forms, handwriting, and models that return ordinary text |
-| Grounded  | A compatible model returns text and coordinates together                                | Models with reliable structured coordinate output               |
-| Text only | The model transcribes each page without detection or alignment                          | Text extraction for notes, search indexing, or RAG              |
+| Engine    | What happens behind the interface                                                      | Choose it for                                                   |
+| --------- | -------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| Hybrid    | Surya locates text; the model transcribes it; native coordinates or alignment place it | Scans, forms, handwriting, and models that return ordinary text |
+| Grounded  | A compatible model returns text and coordinates together                               | Models with reliable structured coordinate output               |
+| Text only | The model transcribes each page without detection or alignment                         | Text extraction for notes, search indexing, or RAG              |
 
 Dense-page processing is part of Hybrid rather than another engine to install. It switches from full-page transcription to individual text crops when the page needs it. Grounded skips separate detection and alignment, while Text only skips geometry entirely.
 
-Model choice remains flexible. LM Studio is the default endpoint, and Ollama, vLLM, SGLang, or another OpenAI-compatible server can be configured under **Advanced**. The model picker discovers available models, and preflight verification checks the requested model before processing. Use a vision-capable model: returning plain text is compatible with Hybrid, but the model still has to understand the page image.
+Model choice remains flexible. LightOnOCR-3 is the default, and any OpenAI-compatible server can be configured under **Advanced**, where **Model preset** applies a model's prompt conventions to a custom served name. The model picker discovers available models, and preflight verification checks that the endpoint advertises the requested model. Use a vision-capable model: returning plain text is compatible with Hybrid, but the model still has to understand the page image.
 
 ## Give Handwriting and Page Photos the Attention They Need
 
-Dense handwriting makes full-page recognition harder because many similar lines compete within one image. The pipeline can instead send each detected region through its own recognition call, keeping the model's attention on a smaller part of the page. Automatic mode uses a default threshold of 60 detected boxes and can also retry per-box when full-page alignment matches fewer than half the regions.
+Dense handwriting makes full-page recognition harder because many similar lines compete within one image. The pipeline can instead send each detected region through its own recognition call, keeping the model's attention on a smaller part of the page. Automatic mode switches above 60 detected boxes by default, and also for table or diagram layouts and ambiguous alignment. LightOnOCR-3 takes a different route: detector-guided crops recover dense handwriting and labels inside diagrams.
 
 For a page with repeated or missing lines, open **Advanced**, set **Dense mode** to **Always**, and try that page again. It makes more model requests, but it gives tightly packed notes a processing route built around their structure. Dense machine-print crops receive neighbor masking to reduce adjacent-line leakage; handwriting keeps its surrounding strokes because they can cross detection boundaries.
 
@@ -164,7 +167,7 @@ Inputs include PDF, JPEG, PNG, BMP, WebP, AVIF, and TIFF. A multi-frame TIFF bec
 
 The architecture separates locating text from recognizing it. Surya's detection predictor supplies text regions without running its recognition model, and the configured vision model supplies transcription. A shared `OCRPipeline` orchestrates those stages for both the browser and CLI.
 
-The remaining problem is assigning the model's lines to the right regions. A proportional split can move a caption into a neighboring column or combine unrelated form fields. I use a Needleman-Wunsch-style dynamic program to find a monotonic alignment between ordered boxes and text lines, with costs that favor plausible text-to-width fit while allowing skipped boxes and unmatched lines.
+LightOnOCR-3 returns its own page coordinates, which anchor to Surya's lines when the match is unambiguous. Models that return plain text, such as olmOCR and GLM-OCR, leave a harder problem: assigning the model's lines to the right regions. A proportional split can move a caption into a neighboring column or combine unrelated form fields. I use a Needleman-Wunsch-style dynamic program to find a monotonic alignment between ordered boxes and text lines, with costs that favor plausible text-to-width fit while allowing skipped boxes and unmatched lines.
 
 The [aligner](https://github.com/ahnafnafee/local-llm-pdf-ocr/blob/main/src/pdf_ocr/core/aligner.py) tries row-major and column-major box orderings and chooses the lower-cost result. Different models can therefore read a two-column page in different orders without requiring a separate model-specific alignment implementation. Unmatched model lines attach to nearby matched regions, and sizeable empty regions can receive a crop-recognition pass.
 
@@ -189,7 +192,7 @@ PyMuPDF writes a sandwich PDF with the rasterized page as the visible layer. Inv
 
 ## Grounded OCR Without Silent Empty Output
 
-Grounded mode lets a compatible model return coordinates alongside the text. The project documents working Qwen2.5-VL and Qwen3-VL configurations; select **Grounded** and the appropriate loaded model in the interface. Models that return only prose or Markdown belong on Hybrid.
+Grounded mode lets a compatible model return coordinates alongside the text. Supported formats are prompted JSON boxes from models such as Qwen3-VL, LightOnOCR-3 grounding markers, and PaddleOCR-VL spotting tokens. Malformed or truncated responses are retried on smaller regions of the page within a deadline. Models that return only prose or Markdown belong on Hybrid.
 
 If a page returns no usable grounded blocks, processing stops before writing output and identifies the affected pages. This also applies to blank pages. That behavior prevents a completed-looking run from quietly producing an image-only PDF when the requested text layer is missing.
 
@@ -202,6 +205,7 @@ The browser's **Advanced** controls expose page range, rendering DPI, image dime
 | What you see                                | What to try in the interface                                               |
 | ------------------------------------------- | -------------------------------------------------------------------------- |
 | The requested model is unavailable          | Select its exact loaded ID and check the endpoint                          |
+| LightOnOCR-3 returns empty text             | Serve its official chat template with thinking disabled                    |
 | Repeated or missing lines                   | Hybrid with Dense mode set to Always                                       |
 | Grounded reports no usable blocks           | Select Hybrid, or load a model that returns structured coordinates         |
 | GLM-OCR exceeds image capacity in Ollama    | Use the documented maximum image dimension of 640                          |

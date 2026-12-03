@@ -1,11 +1,13 @@
 ---
 title: 'PostScript Preview'
 date: '11/01/2021'
+updated: '12/03/2026'
 featured: true
 category: 'software'
-summary: '💻 PostScript Preview is an extension that helps to preview EPS and PS files in Visual Studio Code'
-image: 'https://ik.imagekit.io/8ieg70pvks/portfolio/pp_og.png?ik-sdk-version=javascript-1.4.3&updatedAt=1670981729993'
-stack: ['typescript', 'vscode', 'javascript', 'node.js', 'bash']
+summary: 'A Visual Studio Code extension that previews PostScript and EPS files beside their source, with multi-page navigation, pan and zoom, automatic refresh on save, and Ghostscript console output.'
+image: '/images/postscript-preview-og.png'
+teaser: '/images/postscript-preview-demo.gif'
+stack: ['typescript', 'vscode', 'javascript', 'node.js', 'github-actions']
 link:
   {
     github: 'https://github.com/ahnafnafee/PostScript-Preview',
@@ -17,29 +19,66 @@ link:
   <a href='https://marketplace.visualstudio.com/items?itemName=ahnafnafee.postscript-preview'>
     <img
       src='https://img.shields.io/visual-studio-marketplace/v/ahnafnafee.postscript-preview?logo=visualstudiocode&style=for-the-badge'
-      alt='Version'
+      alt='VS Code Marketplace version badge'
     />
   </a>
   <a href='https://marketplace.visualstudio.com/items?itemName=ahnafnafee.postscript-preview'>
     <img
       src='https://img.shields.io/visual-studio-marketplace/r/ahnafnafee.postscript-preview?logo=visualstudiocode&style=for-the-badge'
-      alt='Rating'
+      alt='VS Code Marketplace rating badge'
     />
   </a>
   <a href='https://marketplace.visualstudio.com/items?itemName=ahnafnafee.postscript-preview'>
     <img
       src='https://img.shields.io/visual-studio-marketplace/azure-devops/installs/total/ahnafnafee.postscript-preview?logo=visualstudiocode&style=for-the-badge'
-      alt='Installs'
+      alt='VS Code Marketplace installs badge'
+    />
+  </a>
+  <a href='https://open-vsx.org/extension/ahnafnafee/postscript-preview'>
+    <img
+      src='https://img.shields.io/open-vsx/v/ahnafnafee/postscript-preview?label=Open%20VSX&style=for-the-badge'
+      alt='Open VSX version'
     />
   </a>
 </div>
 
 ## Overview
 
-PostScript Preview is an extension that helps to preview EPS and PS files in Visual Studio Code. It supercharges
-how your view PostScript files by also allowing to pan and zoom the image. You can also change the preview
-background for extra customizations.
+PostScript Preview lets you view `.ps` and `.eps` output without leaving Visual Studio Code. Open a PostScript file,
+select the preview icon in the editor title bar, and the rendered page appears beside the source. It is available on
+the [Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=ahnafnafee.postscript-preview) and
+on [Open VSX](https://open-vsx.org/extension/ahnafnafee/postscript-preview) for VSCodium and other compatible editors.
 
-## Screenshots
+## Features
 
-![Screenshot 1](https://ik.imagekit.io/8ieg70pvks/portfolio/pp_ss_01.gif?ik-sdk-version=javascript-1.4.3&updatedAt=1671244656231)
+- **Live preview** of PostScript and EPS output next to the source file.
+- **Multi-page navigation** with previous and next controls, plus a page number field to jump directly to a page.
+- **Pan and zoom** on the SVG output for inspecting fine detail.
+- **Automatic refresh** whenever the source file is saved.
+- **Theme-aware interface** that follows the light or dark editor theme.
+- **Custom background color** for transparent artwork.
+- **Ghostscript console output** from `==`, `print`, and other operators in a dedicated Output channel.
+- **Configurable tool paths** for Conda environments and other non-standard installations.
+
+## How It Works
+
+The extension delegates conversion to command-line tools. Ghostscript's `ps2pdf` (`gswin64c.exe` on Windows) turns
+the PostScript or EPS file into a PDF, Poppler's `pdfinfo` counts the pages, and `pdftocairo` converts the selected page
+to SVG for the webview. The paths to all three tools can be overridden in settings with
+`postscript-preview.path.ps2pdf`, `postscript-preview.path.pdftocairo`, and `postscript-preview.path.pdfinfo`.
+
+Install Ghostscript and Poppler before using the extension. On macOS, `brew install ghostscript poppler` covers both. On
+Ubuntu and Debian, install `ghostscript` and `poppler-utils`. On Windows, install Ghostscript with Chocolatey and the
+prebuilt Poppler release from [poppler-windows](https://github.com/oschwartz10612/poppler-windows/releases/latest). The
+[README](https://github.com/ahnafnafee/PostScript-Preview#requirements) has the full setup steps.
+
+The project has unit tests for preview behavior and integration tests that run inside a real Visual Studio Code host,
+both in CI alongside CodeQL analysis.
+
+## Demo
+
+<img
+  src='/images/postscript-preview-demo.gif'
+  alt='PostScript Preview rendering a PostScript document beside its source in Visual Studio Code'
+  className='w-full rounded-lg'
+/>
