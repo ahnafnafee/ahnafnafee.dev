@@ -37,6 +37,10 @@
 
 # Blog Posts
 
+- [The FlyingBike Fleet: Slack Builds, Signed Releases, and Gym Kiosks](https://www.ahnafnafee.dev/blog/flyingbike-fleet-devops) — published 2026-12-03
+  Summary: The FlyingBike DevOps stack builds a Unity cycling game from Slack, signs releases for Windows kiosks, and waits for riders to finish before updating a bike.
+  Topics: DevOps, Release Engineering, Infrastructure, Unity, Research Software
+
 - [FlowGate in Five Minutes: My Lightning Talk at the GMU PhD Research Symposium](https://www.ahnafnafee.dev/blog/flowgate-lightning-talk) — published 2026-11-20
   Summary: How I turned an early-stage research idea about cycling games, brain sensing and rider absorption into a five-minute lightning talk for the first School of Computing PhD Research Symposium at George Mason University.
   Topics: Research, Human-Computer Interaction, Exergames, Machine Learning, Public Speaking
