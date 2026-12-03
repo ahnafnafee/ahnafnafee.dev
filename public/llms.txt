@@ -45,8 +45,8 @@
   Summary: How I built Airlock, a self-hosted PWA for moving files between your own devices over Tailscale. Files are chunked and encrypted in the browser before upload, then resume, deduplicate, and expire after collection without the server ever receiving the key.
   Topics: Privacy, Tailscale, Go, PWA, Encryption, Self-Hosted
 
-- [Revamping and Scaling Player 2: Infrastructure, Product, and Marketing](https://www.ahnafnafee.dev/blog/building-player-2-sole-developer) — published 2026-07-14, updated 2026-12-03
-  Summary: How I revamped an established gaming social app end to end, shipped it across the App Store and Play Store, and operationalized and scaled it: self-hosted infrastructure on Hetzner and Coolify, a modular Spring Boot backend, an Expo mobile app and a TanStack web client, app store optimization in fifteen languages, and an analytics-driven feedback loop.
+- [Revamping and Scaling Player 2: 60 Releases Since July](https://www.ahnafnafee.dev/blog/building-player-2-sole-developer) — published 2026-07-14, updated 2026-12-03
+  Summary: How I took Player 2 from version 1.27 in July to 1.43 today: more than 60 store and over-the-air releases, game pages with critic scores and HowLongToBeat times, playtime from every console, a local Turf layer, real moderation tooling, a rehearsed server cutover, and release notes in fifteen languages, all on self-hosted Hetzner and Coolify infrastructure.
   Topics: Full-Stack Engineering, Infrastructure, Mobile Development, Marketing, App Store Optimization
 
 - [SongMirror: Self-Hosted Playlist Sync, Transfers, and Backups](https://www.ahnafnafee.dev/blog/songmirror-playlist-sync) — published 2026-07-13, updated 2026-12-03

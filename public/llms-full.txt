@@ -196,14 +196,14 @@ To start it, enable [HTTPS certificates](https://tailscale.com/kb/1153/enabling-
 
 ---
 
-# Revamping and Scaling Player 2: Infrastructure, Product, and Marketing
+# Revamping and Scaling Player 2: 60 Releases Since July
 
 URL: https://www.ahnafnafee.dev/blog/building-player-2-sole-developer
 Published: 2026-07-14 (updated 2026-12-03)
-Summary: How I revamped an established gaming social app end to end, shipped it across the App Store and Play Store, and operationalized and scaled it: self-hosted infrastructure on Hetzner and Coolify, a modular Spring Boot backend, an Expo mobile app and a TanStack web client, app store optimization in fifteen languages, and an analytics-driven feedback loop.
+Summary: How I took Player 2 from version 1.27 in July to 1.43 today: more than 60 store and over-the-air releases, game pages with critic scores and HowLongToBeat times, playtime from every console, a local Turf layer, real moderation tooling, a rehearsed server cutover, and release notes in fifteen languages, all on self-hosted Hetzner and Coolify infrastructure.
 Topics: Full-Stack Engineering, Infrastructure, Mobile Development, Marketing, App Store Optimization
 
-Player 2 is a matchmaking and social app for gamers, and I am the engineer who rebuilt it into what it is today. It is an established Dynasty 11 Studios product with a history before me. My work has been to revamp it end to end, ship it across the App Store and Play Store, and operationalize and scale it. Today I own the full technical stack: the Spring Boot backend, the Expo mobile app, a web client, the admin tools, the deep-link service, and the infrastructure it runs on, along with the app store optimization, localized listings, and analytics loop that keep it growing. This post is a look at what that takes across a real product with real users.
+Player 2 is a matchmaking and social app for gamers, and I am the engineer who rebuilt it and now runs it. When I first wrote this post in July, the app was on version 1.27. Today it is on 1.43, after more than 60 store builds and over-the-air updates. In that time it gained game pages with critic scores and HowLongToBeat times, playtime from every major console, a local layer called Turf, store bundles, and a real moderation stack. I own all of it: the Spring Boot backend, the Expo app, the web client, the admin console, the deep links, and the infrastructure underneath. This is what that looks like from the inside.
 
 <AppDownloadCTA
   heading='Play Player 2 free'
@@ -212,11 +212,26 @@ Player 2 is a matchmaking and social app for gamers, and I am the engineer who r
   playStore='https://play.google.com/store/apps/details?id=com.dynasty11.player2app'
 />
 
-## What Player 2 Actually Does
+## By the Numbers
 
-The core idea is simple. Most matchmaking pairs people by rank, which tells you almost nothing about whether you will enjoy playing together. Player 2 matches on personality and playstyle instead, using a short in-app survey, and it only suggests games you both actually own. You link real accounts (Steam, Xbox, PlayStation, Epic, GOG, EA, Nintendo, Battle.net) so the recommendations stay grounded in your real library.
+| Metric | Value |
+| --- | --- |
+| App version on July 14 | 1.27.0 |
+| Current release | 1.43.0 |
+| Versions shipped since July 14 (store builds and over-the-air updates) | 60+ |
+| Over-the-air patches on the 1.42 runtime alone | 17 |
+| Commits since July 14 across the backend, mobile, web, admin, deep-link, and infra repos | about 2,870 |
+| App languages | 15, with right-to-left Arabic |
+| App Store localizations | 18 |
+| Linked gaming platforms | 8 |
+| Repositories | 10 |
+| Automated test files (backend, web, mobile) | 512, 317, 271 |
 
-Around that sits a full social product. There is a Looking for Group hub you can filter by region, language, platform, and rank. Communities, which we call Playgrounds, give people a place to organize and run live tournament brackets. A personalized feed called GameHub mixes posts from the people and games you care about. A game library carries critic and player scores, reviews, and trivia. Quests hand out XP and collectibles, and a customizable Player Card pulls cosmetics from an in-app store. Real-time chat and live presence tie it together, and the whole thing is paid for by ads, a PRO subscription, and cosmetic coins.
+## What Player 2 Does
+
+Most matchmaking pairs people by rank, which says almost nothing about whether you will enjoy playing together. Player 2 matches on personality and playstyle from a short in-app survey, and it only suggests games you both own. You link real accounts (Steam, Xbox, PlayStation, Epic, GOG, EA, Nintendo, Battle.net), so every suggestion comes from your actual library.
+
+Around that sits a full social product. There is a Looking for Group hub you can filter by region, language, platform, and rank. Communities, which we call Playgrounds, run live tournament brackets. GameHub is a personalized feed of the people and games you follow. Quests hand out XP and collectibles, and a customizable Player Card pulls cosmetics from the in-app store. Real-time chat and live presence tie it together. Ads, a PRO subscription, and cosmetic coins pay for it.
 
 <div className='not-prose my-8 grid grid-cols-2 gap-3 sm:grid-cols-3'>
   <img
@@ -239,53 +254,17 @@ Around that sits a full social product. There is a Looking for Group hub you can
   />
 </div>
 
-## The Shape of the System
+## What Shipped Since July
 
-Player 2 is not one repo. It is ten, split across two GitHub orgs, each with its own stack and its own deploy path. Two of them are clients: the mobile app and the web app. One is the backend everything talks to. The rest are supporting services, meaning the admin tools, the deep links, the infrastructure definitions, the CI runners, and the marketing assets.
+**Game pages became worth opening.** Every game now shows critic scores, Steam reviews, and HowLongToBeat times, each with its source's logo, next to your own playtime. Seeing 14 hours played against a 22-hour main story turns a library entry into a reason to go back.
 
-```mermaid
-flowchart TD
-  M[Mobile app · Expo / React Native]
-  W[Web app · TanStack Start on a Worker]
-  DL[Deep links · Cloudflare Worker]
-  CF{{Cloudflare · DNS, proxy, Workers}}
-  API[Backend API · Spring Boot on Coolify]
-  ADM[Admin UI · Next.js]
-  DB[(PostgreSQL 17)]
-  R[(Redis · chat and presence)]
-  OBJ[(S3 / R2 · assets and backups)]
-  EXT[IGDB · RevenueCat · Firebase · Expo Push]
+**Playtime from every console.** PlayStation, Xbox, Nintendo, and Epic hours sync into your library and show on your profile, along with the game a player is in right now. Players can hide their playtime and stats if they would rather not share them.
 
-  M --> CF
-  W --> CF
-  DL --> CF
-  CF --> API
-  ADM --> API
-  API --> DB
-  API --> R
-  API --> OBJ
-  API --> EXT
-```
+**Turf, the local layer.** Claim your city and the app shows tournaments, gaming spots, and games that are popular near you, using a rough area and never your exact location. Turf Night runs on a schedule with double XP, Turf War adds a local competition, and the leaderboard now lives there with a weekly podium that pays out to the winners.
 
-Everything public sits behind Cloudflare, which handles DNS, acts as the proxy in front of the backend, and hosts two of the services directly as Workers. The backend owns the data in PostgreSQL, uses Redis for anything that has to be fast or shared across instances, and keeps assets and backups in object storage. Holding that whole picture together is the actual job. The code is the easy part.
+**A store that sells collections.** The store leads with themed collections sold as discounted bundles, with sale countdowns, seasonal themes that switch by date, and the option to equip an item the moment you buy it.
 
-## Infrastructure I Own End to End
-
-I do not rent a platform to run this. The backend and admin tools live on Hetzner virtual machines, orchestrated by Coolify, which builds each service straight from a Dockerfile on every push to its deploy branch. There is no external image registry in the path and no separate build farm. Push, build, deploy.
-
-The pieces that benefit from being declarative live in Terraform: the AWS storage bucket and its scoped IAM user, and the whole Grafana Cloud setup, which is the dashboards, the alert rules, and the Discord contact points that page me when something breaks. Observability runs through an OpenTelemetry collector and a blackbox probe into Grafana, so metrics and logs stay portable across vendors instead of locked to one dashboard product.
-
-The part I am most proud of is how much paid tooling I replaced with a little code. Instead of a managed deep-link vendor, I run my own Cloudflare Worker. Instead of a platform-as-a-service bill that scales with growth, I run Coolify on a box I control. The infrastructure repo is not app code at all. It is the operator's manual: bootstrap scripts that stand a fresh machine up from nothing, a hardening runbook, dated audits, and blameless post-mortems, so future me can rebuild the entire environment from zero without guessing.
-
-## The Backend Is a Modular Monolith
-
-The backend is Spring Boot 4 on Java 25, and it is deliberately a modular monolith rather than a pile of microservices. Each domain (players, chat, matchmaking, feed, LFG, store, gamification, and the rest) is its own module with clear boundaries, and modules talk to each other through durable events instead of reaching into one another's internals. That structure gives most of the isolation benefits of microservices without the operational tax of running a dozen of them.
-
-Data lives in PostgreSQL 17 with every schema change managed by Flyway and gated in the build, so the database can never drift away from the code. The API is REST with header-based versioning, which let me ship a second version of an endpoint next to the first without breaking older app builds still out in the wild. Auth is JWT with refresh tokens that rotate on every use. Chat and presence run over STOMP WebSockets, fanned out across instances through Redis pub/sub so a message reaches every device no matter which server it lands on. Virtual threads keep all of that cheap under load.
-
-## Keeping Mobile and Web in Lockstep
-
-The mobile app is Expo and React Native, organized as a monorepo so screens, logic, UI, and assets stay in separate packages that can move at their own pace. State is split on purpose: Redux Toolkit for the things that must persist, and TanStack Query for server data. Every piece of user-facing text runs through translation, and the app ships in fifteen languages, from Spanish, Turkish, and German to Japanese, Hindi, and Bengali, with full right-to-left layout for Arabic. Releases go out through EAS with an update policy tied to the version number, so a patch ships as a JavaScript update over the air in minutes while a larger change goes through the stores.
+**Smaller things people notice.** Chat shows when your message was Seen and previews image links. You can pin games from the game page, and PRO members can pin ten. Steam stays signed in. Updates take one tap.
 
 <div className='not-prose my-8 grid grid-cols-2 gap-3 sm:grid-cols-3'>
   <img
@@ -308,29 +287,80 @@ The mobile app is Expo and React Native, organized as a monorepo so screens, log
   />
 </div>
 
-The web client is its own app, not a wrapper around the mobile one. It is a TanStack Start project running on a single Cloudflare Worker that owns both the marketing site and a browser version of the product at close to feature parity with mobile. It shares no React Native code. It reuses the patterns and points at the same API. A few things stay native on purpose, like buying a subscription or linking a console account, because dragging them into the browser would cost more than it returns.
+## Trust and Safety Grew Up
 
-## Deep Links Without Paying for Branch
+A social app with chat and user content needs moderation that scales past one person reading reports. Text is now checked on every write path that ends up in the review queue, and a nightly pass rescans what is already stored. Stored images are rescanned against PhotoDNA. There is a dedicated child-safety report reason and an in-app feedback channel, and reporters get told when their report closes while authors get told when their content comes down.
 
-Deep links look trivial until you try to leave a vendor. When a link has to open the app if it is installed, fall back to the store if it is not, and show a rich preview when someone pastes it into a chat, most teams reach for a paid service. I replaced that with a small Cloudflare Worker on its own subdomain. It renders share previews from backend metadata, redirects based on the device that tapped the link, and serves the platform association files byte for byte identical to the old vendor, so every already-installed app kept working through the switch. Anyone with the app never even sees it.
+The moderators' side got the same attention. The admin console turned into a two-queue review workspace where a moderator sees what the automated checks did with each person, deletes reported content and acts on its author in one confirmation, and views reported pictures behind a review mask. Thresholds and switches are tunable from a settings page instead of a deploy. Sensitive admin changes require step-up authentication, and every change lands in an audit log with the moderator's name on it.
 
-## Learning From Users Without a Research Team
+## How a Release Ships
 
-I never ran a formal usability lab, but the product is full of research if you know where to look. The matchmaking survey is continuous preference data: every answer feeds both who you get matched with and who gets recommended to you. The feed's seen, tap, and dismiss signals are a live read on what is actually landing. Analytics run through Segment, Firebase, and Mixpanel, crash reporting through two independent tools, and I periodically audit the real production database to learn how people use the thing rather than how I imagined they would.
+The mobile app is Expo and React Native in a monorepo. Releases go through EAS with an update policy tied to the runtime version, so a JavaScript fix goes out over the air in minutes while anything native goes through the stores. The 1.42 runtime took seventeen over-the-air patches before 1.43 needed a store build.
 
-Beta testing goes through TestFlight and Firebase App Distribution before anything reaches the stores, backed by automated end-to-end flows that sign in and click through the core paths on a real emulator. One small detail I am fond of: the app asks for a review at a moment of delight, right after your first accepted match, instead of interrupting you the moment you open it. Timing choices like that are the whole difference between a prompt that helps and one that annoys.
+The reason 1.43 needed one is a good example of where that line sits. On Android, the app claimed every path on player2app.com, so a tap on a web-only page like the press kit or the wiki opened the app's not-found screen. On iOS I fixed it from the web side by excluding those paths from the site association file. Android cannot exclude paths. The app's own intent filter had to list the routes that actually have a screen, and an intent filter is native code, so it waited for a store release.
 
-## What Shipped Since
+A store release follows the same steps every time. I draft the English release notes, the in-app What's New, and the App Store promotional text from everything merged since the last minor version, and nothing moves until I sign off on the copy. Then it is translated into all fifteen app languages and eighteen App Store listings, gated by checks for missing keys and store character limits. A self-hosted Mac Studio runs the production prebuild and builds both the Android bundle and the iOS archive, uploads to Play's internal track and promotes it, and submits to the App Store with the localized listings attached. Source maps go to the crash reporter on every publish, so a bad release is easy to spot and roll back.
 
-The product kept moving after the relaunch. Nintendo joined the linked platforms, and each store's recent playtime now flows into profiles, so you can see what someone has actually been playing and what they are playing right now. Game pages pull critic scores, Steam reviews, and HowLongToBeat times, and compare your own playtime against the time to beat. The in-app store gained themed collections sold as discounted bundles, with seasonal sales that open and close on a schedule.
+For 1.43 the store notes read:
 
-Trust and safety grew up too. Posts and chat are checked by an automated moderation pass as they are written, with a nightly scan over stored text, and moderators work from an admin console where they can see what the checks suggested, act on a report, and keep an audit trail of every change. On the operations side, a self-hosted runner fleet now builds every repository, including a Mac for macOS and emulator jobs, and a non-live replica receives a mirrored share of API traffic so I can rehearse a server cutover before I ever need one.
+- Game pages show critic scores, Steam reviews and HowLongToBeat times
+- Playtime from PlayStation, Xbox, Nintendo and Epic, now on your profile
+- See which game a player is playing right now
+- Store bundles, sale countdowns, and equip an item right after you buy it
+- Pin games from the game page, and PRO members can pin 10
+- Chat shows when your message was Seen and previews image links
+- The leaderboard now lives in Turf
+
+## The Shape of the System
+
+Player 2 is ten repositories across two GitHub orgs, each with its own stack and deploy path. Two are clients, one is the backend everything talks to, and the rest are the admin console, deep links, infrastructure, CI runners, and marketing assets.
+
+```mermaid
+flowchart TD
+  M["Mobile app: Expo and React Native"]
+  W["Web app: TanStack Start on a Worker"]
+  DL["Deep links: Cloudflare Worker"]
+  CF{{"Cloudflare: DNS, proxy, Workers"}}
+  API["Backend API: Spring Boot on Coolify"]
+  ADM["Admin console: moderation and ops"]
+  MOD["Moderation checks: text and images"]
+  DB[("PostgreSQL 17")]
+  R[("Redis: chat and presence")]
+  OBJ[("Object storage: assets and backups")]
+  EXT["Game data: IGDB, Steam, HowLongToBeat, platform APIs"]
+  REP["Replica stack: mirrored traffic"]
+  CI["Self-hosted runners, including a Mac"]
+
+  M --> CF
+  W --> CF
+  DL --> CF
+  CF --> API
+  ADM --> API
+  API --> DB
+  API --> R
+  API --> OBJ
+  API --> EXT
+  API --> MOD
+  API -. "mirrored share" .-> REP
+  CI --> M
+  CI --> API
+```
+
+The backend is Spring Boot 4 on Java 25, built as a modular monolith. Each domain (players, chat, matchmaking, feed, LFG, store, gamification, moderation) is a module with clear boundaries, and modules talk through durable events instead of reaching into each other. Data lives in PostgreSQL 17 with every schema change managed by Flyway and gated in the build. The API is REST with header-based versioning, so a new version of an endpoint can ship next to the old one without breaking app builds still out in the wild. Chat and presence run over STOMP WebSockets, fanned out across instances through Redis pub/sub, and virtual threads keep that cheap under load.
+
+The web client is its own TanStack Start app on a single Cloudflare Worker, serving both the marketing site and a browser version of the product. It shares no React Native code, but it tracks mobile closely. Since July it gained the playstyle profile, achievements and a showcase picker, a single live editor for your profile and Player Card, the Local tab, guides for trending games, and complete share previews on every crawlable page. Buying a subscription and linking a console stay native on purpose.
+
+## Infrastructure I Can Rebuild From Zero
+
+The backend and admin console run on Hetzner machines orchestrated by Coolify, which builds each service from its Dockerfile on every push to its deploy branch. Storage and the whole Grafana Cloud setup (dashboards, alert rules, and the Discord contact points that page me) live in Terraform. Deep links run on my own Cloudflare Worker instead of a paid vendor, serving the platform association files byte for byte so installed apps never noticed the switch.
+
+Since July the focus moved from running the platform to proving I can move it. A non-live replica on a second server receives a mirrored share of real API traffic, so I can watch it handle production load without serving anyone. I scripted and timed a full cutover rehearsal against it, starting from an export of production's apps. Backups ping a dead man's check on success, an alert fires when host backups or integrity checks stop reporting, and a weekly patch window reboots machines when updates need it. A self-hosted runner fleet, including a Mac for macOS and emulator jobs, builds every repository.
 
 ## What Owning the Whole Stack Taught Me
 
-The lesson that surprised me is that writing code was never the bottleneck. The bottleneck is context: how much of the system you can hold at once, and how fast you can move between a database migration, a WebSocket bug, an App Store rejection, and a paywall experiment without losing the thread. Owning the whole stack shaped every call I made. I chose boring, self-hosted tools where they saved money and kept control. I documented obsessively, because documentation is what lets a small team operate this much surface area. And I got comfortable deciding what not to build, which is the real skill, because every yes is paid for by everything else it crowds out.
+Writing code was never the bottleneck. Context is: how much of the system you can hold at once, and how fast you can move between a database migration, a moderation report, an App Store rejection, and an Android intent filter without losing the thread. The months since July made that sharper. A fixed release process with a human sign-off on the copy, and hundreds of test files on the backend and both clients, are what let one engineer ship sixty releases without the product getting worse.
 
-Player 2 is live on the App Store and Play Store today, in far better shape than I inherited it. If you want the shorter version with just the highlights, the [project page](/portfolio/player2) has it.
+Player 2 is live on the App Store and Play Store, in far better shape than I inherited it. The [project page](/portfolio/player2) has the short version.
 
 <AppDownloadCTA
   heading='Ready to find your Player 2?'
