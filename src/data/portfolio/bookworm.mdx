@@ -1,32 +1,60 @@
 ---
 title: 'Bookworm'
 date: '05/01/2022'
+updated: '12/03/2026'
 featured: true
 category: 'software'
-summary: '📚 Bookworm is a mobile-targeted website where book lovers can search and store books they have read in their library'
-image: 'https://ik.imagekit.io/8ieg70pvks/portfolio/bookworm_og.png?ik-sdk-version=javascript-1.4.3&updatedAt=1670981729993'
-stack: ['react', 'next.js', 'typescript', 'javascript', 'Tailwindcss', 'supabase', 'chakraui', 'postgresql']
-link: { github: 'https://github.com/ahnafnafee/Bookworm', live: 'https://bookworm-app.vercel.app/' }
+summary: 'A private book library with no email and no password. Sign up with a 16-digit account number, then save books you have read, wishlist the next ones, and search Google Books and the weekly NYT Best Sellers.'
+image: '/images/bookworm-landing-desktop-light.png'
+stack: ['react', 'next.js', 'typescript', 'tailwindcss', 'postgresql']
+link: { github: 'https://github.com/ahnafnafee/Bookworm', live: 'https://bookworm.ahnafnafee.dev' }
 ---
 
 ## Overview
 
-Bookworm is a mobile-targeted website where book lovers can search and store books they have read in their library.
-They will also be able to wish-list books they want to read. It’s an all-in-one book tracker.
+Bookworm is a personal book library. You save what you have read, keep a wishlist of what you want to read next, and
+search Google Books and the weekly NYT hardcover fiction best sellers. There is no email and no password: signup
+generates a 16-digit account number, shows it once, and that number is the only way back in. The idea comes from how
+Mullvad VPN handles accounts.
+
+I first built Bookworm in 2022 on Supabase and Chakra UI. In 2026 I rebuilt it from scratch on Next.js 16, React 19,
+Drizzle ORM, and Neon Postgres. The [blog post](/blog/bookworm-privacy-first-library) covers the rebuild in depth.
 
 ## Features
 
-- ❤ Minimal: Minimalist UI for the most essential features
-- 🔌 Real-time search: Search books by name, author, genre etc
+- **Personal library**: add any book, rate it from 1 to 5, or remove it.
+- **Wishlist**: save books for later and move them to the library in one click.
+- **Search**: Google Books queries with edition deduplication, cover-first ranking, exact-phrase boosting, and
+  `intitle:`, `inauthor:`, `isbn:`, and `subject:` operators.
+- **Discover**: live NYT hardcover fiction best sellers, refreshed on the server every 24 hours.
+- **Book details**: cover, description, publisher, publish date, page count, ISBN, and average rating.
+- **Account-number login**: a 16-digit credential split into an indexed lookup prefix and an argon2id-hashed
+  remainder, with revocable opaque sessions in Postgres.
+- **Responsive layout**: a bottom tab bar on phones and a sidebar on desktop, with light and dark themes.
 
 ## Built With
 
-- [Next.js](https://nextjs.org/) - Used for the frontend as well all middleware applications for the app.
-  Handles most server-side capabilities as well
-
-- [Supabase](https://www.supabase.com) - Used for the frontend as well all middleware applications for the app.
-  Handles most server-side capabilities as well
+- [Next.js 16](https://nextjs.org/) with the App Router, Server Components, and Server Actions
+- [Drizzle ORM](https://orm.drizzle.team/) on [Neon Postgres](https://neon.tech/) through the Vercel Marketplace
+- [Tailwind CSS v4](https://tailwindcss.com/) and [shadcn/ui](https://ui.shadcn.com/)
+- [Vercel](https://vercel.com/) hosting, with a daily Vercel Cron job that pre-warms the NYT cache
 
 ## Screenshots
 
-![Screenshot 1](https://ik.imagekit.io/8ieg70pvks/portfolio/bookworm_ss_01.png?ik-sdk-version=javascript-1.4.3&updatedAt=1671244590863)
+<img
+  src='/images/bookworm-landing-desktop-light.png'
+  alt='Bookworm landing page with rows of current NYT best-seller covers framing the hero and the sign-up button'
+  className='w-full rounded-lg'
+/>
+
+<img
+  src='/images/bookworm-landing-desktop-dark.png'
+  alt='Bookworm landing page in dark mode with the same book-cover marquee'
+  className='w-full rounded-lg'
+/>
+
+<img
+  src='/images/bookworm-auth-desktop-light.png'
+  alt='Bookworm login form with Log in and Sign up tabs and a single account number field'
+  className='w-full rounded-lg'
+/>

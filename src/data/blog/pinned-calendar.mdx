@@ -5,7 +5,7 @@ featured: true
 author_name: 'Ahnaf An Nafee'
 github_username: 'ahnafnafee'
 published: '06/06/2026'
-updated: '10/21/2026'
+updated: '12/03/2026'
 topics: ['Android', 'Kotlin', 'Jetpack Compose', 'Privacy', 'Mobile']
 keywords:
   [
@@ -39,6 +39,8 @@ keywords:
     'no foreground service',
     'amoled theme android',
     'live notification preview',
+    'midnight agenda refresh',
+    'android per-app language',
     'android rtl support',
     'open source calendar app'
   ]
@@ -46,7 +48,7 @@ thumbnail: 'https://ik.imagekit.io/8ieg70pvks/blog/pinned-calendar.png'
 related: ['bookworm-privacy-first-library', 'local-llm-pdf-ocr']
 ---
 
-A calendar reminder disappears when I swipe it away, even though the appointment still matters. I built [Pinned Calendar](https://pinnedcalendar.ahnafnafee.dev) to keep upcoming events and local tasks visible in one persistent Android notification. The app now includes recurring tasks, due-time reminders with Done and Snooze actions, and a live layout preview, and it is [available on Google Play](https://play.google.com/store/apps/details?id=dev.ahnafnafee.pinnedcalendar). It reads calendars already synced to the phone and stores tasks on-device, with no sign-in or internet permission. Kotlin and Jetpack Compose handle the app; a self-healing notification keeps the agenda within a swipe of whatever I am doing.
+A calendar reminder disappears when I swipe it away, even though the appointment still matters. I built [Pinned Calendar](https://pinnedcalendar.ahnafnafee.dev) to keep upcoming events and local tasks visible in one persistent Android notification. The app now includes recurring tasks, due-time reminders with Mark done and Snooze actions, and a live layout preview, and it is [available on Google Play](https://play.google.com/store/apps/details?id=dev.ahnafnafee.pinnedcalendar). It reads calendars already synced to the phone and stores tasks on-device, with no sign-in or internet permission. Kotlin and Jetpack Compose handle the app; a self-healing notification keeps the agenda within a swipe of whatever I am doing.
 
 <AppDownloadCTA
   heading='Install Pinned Calendar'
@@ -74,12 +76,12 @@ That changes what a reminder has to do. The agenda can stay visible without soun
 <div className='not-prose my-6 flex flex-col items-center justify-center gap-4 sm:flex-row sm:items-start'>
   <img
     src='/images/pinned-calendar-store-agenda.png'
-    alt='Pinned Calendar Play Store screenshot showing the always-on agenda in the Android notification shade'
+    alt='Pinned Calendar Play Store screenshot titled Your week, pinned, showing the agenda in the Android notification shade'
     className='w-full max-w-xs rounded-xl border border-gray-200 dark:border-gray-800'
   />
   <img
     src='/images/pinned-calendar-store-week.png'
-    alt='Pinned Calendar Play Store screenshot showing the week overview and to-dos grouped by due date with priority colors'
+    alt='Pinned Calendar Play Store screenshot showing the week overview card with a per-day chart of 7 events and 7 to-dos'
     className='w-full max-w-xs rounded-xl border border-gray-200 dark:border-gray-800'
   />
 </div>
@@ -94,7 +96,16 @@ That last detail is easy to overlook. A monthly task near the end of a month sho
 
 ## Act on a Reminder Without Opening the App
 
-To-do reminders use their own alerting, dismissible notifications. **Done** completes the scheduled occurrence, including advancing a recurring task. **Snooze** postpones that occurrence's reminder for 30 minutes without changing the task's original due time. Neither action removes the pinned agenda.
+To-do reminders use their own alerting, dismissible notifications. **Mark done** completes the scheduled occurrence, including advancing a recurring task. **Snooze 30 min** postpones that occurrence's reminder without changing the task's original due time. Neither action removes the pinned agenda.
+
+<div className='not-prose my-6 flex justify-center'>
+  <img
+    src='/images/pinned-calendar-store-reminders.png'
+    alt='Pinned Calendar Play Store screenshot showing a to-do reminder with Mark done and Snooze 30 min actions'
+    loading='lazy'
+    className='w-full max-w-xs rounded-xl border border-gray-200 dark:border-gray-800'
+  />
+</div>
 
 `AlarmManager` schedules the next due task, then the receiver schedules the following one after handling it. Snoozed occurrences have separate alarm identities, so postponing one reminder does not overwrite another. On Android versions requiring exact-alarm access, the scheduler checks whether that access is available:
 
@@ -113,9 +124,11 @@ Without exact access, the fallback still schedules the reminder, although Androi
 
 The pin carries a delete-intent pointing to `SelfHealReceiver`. When Android delivers a dismissal, the receiver reads the saved settings and rebuilds the agenda. An accidental swipe therefore triggers a refresh instead of permanently losing the week view.
 
-Persistence also needs an intentional dismissal. With **swipe-twice-to-remove** enabled, two dismissals within five seconds turn the saved pin setting off. It stays off until the user enables it again. The in-app switch provides the same explicit control, so the app can recover from accidents without ignoring a deliberate decision.
+Persistence also needs an intentional dismissal. With **swipe-twice-to-remove** enabled, two dismissals within five seconds turn the saved pin setting off. It stays off until the user enables it again. The in-app switch provides the same explicit control, so the app can recover from accidents without ignoring a deliberate decision. A priority setting chooses Top, Normal, or Silent; Top keeps the pin above everyday notifications without a sound or pop-up.
 
 Calendar changes take a separate route. A `ContentObserver` requests a refresh while the process is alive, and a periodic WorkManager job supplies a background baseline. Boot and app-update receivers re-arm the schedule. Android can defer background work, particularly on devices with aggressive battery management, but the design needs no foreground service or second service notification.
+
+Deferred work caused one visible bug: after a night in Doze, the pin could still label yesterday as Today. Every refresh now also sets one allow-while-idle alarm for the next local midnight, and that alarm refreshes the pin directly instead of waiting for a background job. Clock and time-zone changes trigger a refresh too, so the day labels are correct in the morning.
 
 ```mermaid
 flowchart TD
@@ -125,7 +138,7 @@ flowchart TD
     B --> P["Persistent agenda pin"]
     P -->|"Dismissal"| S["Self-heal or deliberate double-swipe removal"]
     S --> A
-    O["Calendar observer and periodic work"] --> A
+    O["Calendar observer, periodic work, and midnight alarm"] --> A
     T --> R["Next due-time alarm"]
     R --> N["Separate reminder: Done or Snooze"]
     N --> T
@@ -135,18 +148,18 @@ flowchart TD
 
 Settings now renders the actual notification layout as a live preview, with collapsed and expanded views. Compact, Cozy, and Comfortable presets provide starting points; Custom sliders expose finer control. The number of rows before expansion, day grouping, and heading visibility can all be adjusted without repeatedly leaving the app to inspect the shade.
 
-The time window remains selectable: three days, this week, seven days, or fourteen days. Per-calendar switches and an item cap help keep a busy work calendar from overwhelming the view. Material You colors, seed palettes, AMOLED black, fonts, and light or dark themes extend that control to appearance.
+The time window remains selectable: three days, this week, seven days, or fourteen days. Per-calendar switches and an item cap help keep a busy work calendar from overwhelming the view. Wallpaper-based Material You colors, six accent seeds, four palette styles, AMOLED black, five fonts, and light or dark themes extend that control to appearance.
 
 <div className='not-prose my-6 grid grid-cols-1 gap-4 sm:grid-cols-2'>
   <img
     src='/images/pinned-calendar-store-controls.png'
-    alt='Pinned Calendar Play Store screenshot showing live notification preview, density presets, row count, and heading controls'
+    alt='Pinned Calendar Play Store screenshot showing the live notification layout preview'
     loading='lazy'
     className='mx-auto w-full max-w-xs rounded-xl border border-gray-200 dark:border-gray-800'
   />
   <img
     src='/images/pinned-calendar-store-appearance.png'
-    alt='Pinned Calendar Play Store screenshot showing Material You, AMOLED black, accent colors, palettes, and font settings'
+    alt='Pinned Calendar Play Store screenshot showing six accent colors, four palette styles, and font choices'
     loading='lazy'
     className='mx-auto w-full max-w-xs rounded-xl border border-gray-200 dark:border-gray-800'
   />
@@ -158,10 +171,10 @@ Calendar reads go through Android's `CalendarContract` provider. Pinned Calendar
 
 The [manifest](https://github.com/ahnafnafee/pinned-calendar/blob/main/app/src/main/AndroidManifest.xml) declares calendar, notification, boot, exact-alarm, and optional battery-exemption permissions, and omits `INTERNET`. Cloud backup is disabled for application data. The [privacy policy](https://pinnedcalendar.ahnafnafee.dev/privacy/) describes that local storage model, which also means task data is not a cross-device sync service.
 
-The complete app and reminder experience supports 15 languages, including right-to-left Arabic. Android 13 and newer also expose the choices in the system app-language picker. Notification labels and reminder actions follow the selected language rather than leaving the background experience in English.
+The complete app and reminder experience supports 15 languages, including right-to-left Arabic. On Android 13 and newer, a Language setting under Appearance uses the platform per-app language API, so the choice matches the system's app-language page and changes the app without changing the phone's language. Notification labels and reminder actions follow the selected language rather than leaving the background experience in English.
 
 ## Keep the Date Rules Testable
 
 Window calculation, day grouping, and notification content construction live in a pure-Kotlin core. Injected clocks let tests fix the instant around midnight instead of waiting for real time to pass. Recurrence and reminder tests exercise the rules that make a task advance, stay overdue, or become eligible for an alert, while platform tests cover receivers and scheduling.
 
-The [source repository](https://github.com/ahnafnafee/pinned-calendar) includes build instructions and signed [releases](https://github.com/ahnafnafee/pinned-calendar/releases/latest). For everyday use, [Google Play](https://play.google.com/store/apps/details?id=dev.ahnafnafee.pinnedcalendar) is the direct install route. The [portfolio entry](/portfolio/pinned-calendar) gives a shorter account of the app and the implementation choices behind it.
+The [source repository](https://github.com/ahnafnafee/pinned-calendar) includes build instructions and signed [releases](https://github.com/ahnafnafee/pinned-calendar/releases/latest). For everyday use, [Google Play](https://play.google.com/store/apps/details?id=dev.ahnafnafee.pinnedcalendar) is the direct install route. Every feature stays free; the Play build adds an optional tip jar under **Settings > Support development** that unlocks nothing. The [portfolio entry](/portfolio/pinned-calendar) gives a shorter account of the app and the implementation choices behind it.

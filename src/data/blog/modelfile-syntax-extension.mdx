@@ -1,6 +1,6 @@
 ---
 title: 'Bringing Real Tooling to Ollama Modelfiles'
-summary: "How I built a VSCode-family extension that brings syntax highlighting, an 18-rule linter, hover documentation, autocomplete, and 26+ snippets to Ollama Modelfiles — so the next time you scaffold a custom GGUF runtime, your editor catches the foot-guns before `ollama create` does."
+summary: "How I built a VSCode-family extension that brings syntax highlighting, an 18-rule linter, hover documentation, autocomplete, and 32 snippets to Ollama Modelfiles, so the next time you scaffold a custom GGUF runtime, your editor catches the foot-guns before `ollama create` does."
 featured: true
 author_name: 'Ahnaf An Nafee'
 github_username: 'ahnafnafee'
@@ -51,7 +51,7 @@ related: ['local-llm-pdf-ocr', 'gofile-upload-github-action', 'bookworm-privacy-
 
 I run a lot of GGUFs locally. Custom system prompts, sampling parameters, conversation primers — all expressed in Ollama Modelfiles. VSCode treated them as plain text: typos in `PARAMETER` names got silently ignored, single-quote `SYSTEM` prompts truncated at the first newline, and `num_ctx` quietly defaulted to 2048 even on models with 32K windows.
 
-So I built [`modelfile-syntax`](https://github.com/ahnafnafee/modelfile-syntax) — a VSCode-family extension with a real grammar, an 18-rule linter, hover docs, autocomplete, and 26+ snippets. This post is the story of what it catches, why it matters, and how it works across every editor you might actually use.
+So I built [`modelfile-syntax`](https://github.com/ahnafnafee/modelfile-syntax), a VSCode-family extension with a real grammar, an 18-rule linter, hover docs, autocomplete, and 32 snippets. This post is the story of what it catches, why it matters, and how it works across every editor you might actually use.
 
 <AppDownloadCTA
   heading='Get modelfile-syntax'
@@ -85,7 +85,7 @@ The goal was to bring Modelfiles to feature-parity with what you'd expect from a
 2. **Real-time linter** with 18 diagnostic rules (`OM001`–`OM018`) — the foot-guns above plus 14 more, each with a stable ID, severity, and an actionable message you can click through.
 3. **Hover documentation** on every PARAMETER — type, default, valid range, one-line description, all sourced from the canonical Ollama spec. No more guessing whether `min_p` ranges from 0–1 or 0–100.
 4. **Autocomplete** for instruction keywords, PARAMETER names, MESSAGE roles, and Go template variables (`.System`, `.Prompt`, `.Messages`, `.Tools`, `.Response`). Type `PARAMETER ` and the right names show up.
-5. **26+ snippets** for the patterns you actually reach for — Llama 3 / Qwen 2.5 / ChatML / Phi-3 chat templates, RAG-grounded system prompts, coder personas, full-file scaffolds.
+5. **32 snippets** for the patterns you actually reach for: Llama 3 / Qwen 2.5 / ChatML / Phi-3 chat templates, RAG-grounded system prompts, coder personas, full-file scaffolds.
 
 All of it runs locally. No network calls, no telemetry, no remote model lookups. The whole extension is pure TypeScript with no `child_process` or `fs` dependency, which has a useful downstream property: it works in `vscode.dev` and `github.dev` too.
 

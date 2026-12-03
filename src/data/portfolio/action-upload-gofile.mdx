@@ -1,20 +1,24 @@
 ---
 title: 'Upload Files to GoFile.io — GitHub Action'
 date: '10/01/2022'
-updated: '05/20/2026'
+updated: '12/03/2026'
 featured: true
 category: 'software'
 summary: 'A GitHub Action that uploads any file from your CI/CD workflow to GoFile.io and returns a public URL plus QR code — no S3 bucket, no auth dance, one step in your YAML.'
 image: 'https://ik.imagekit.io/8ieg70pvks/portfolio/gh-gofile_og.png?ik-sdk-version=javascript-1.4.3&updatedAt=1670981729993'
 stack: ['github-actions', 'ci-cd', 'node-js', 'javascript', 'rest-api']
-link: { github: 'https://github.com/ahnafnafee/action-upload-gofile', live: 'https://github.com/marketplace/actions/upload-to-gofile-io' }
+link:
+  {
+    github: 'https://github.com/ahnafnafee/action-upload-gofile',
+    live: 'https://github.com/marketplace/actions/upload-to-gofile-io'
+  }
 ---
 
 ## Overview
 
 `action-upload-gofile` is a JavaScript-based GitHub Action that uploads any file from a CI/CD workflow to [GoFile.io](https://gofile.io) and returns a public URL plus a QR code as workflow outputs. It's built for the boring-but-common need to share a build artifact — an APK, an IPA, a debug log, a screenshot bundle — without standing up an S3 bucket, configuring an IAM policy, or asking the recipient to authenticate against GitHub just to download a file.
 
-The action runs on the standard `node16` runtime that ships with every GitHub-hosted runner, so there's no Docker pull and no cold-start tax. Drop two lines into your workflow YAML, pipe an optional GoFile API token through `secrets`, and the next step gets a public URL it can post to Slack, email, or a PR comment.
+The action is plain JavaScript that runs directly on the runner, so there is no Docker pull and no cold-start tax. Drop two lines into your workflow YAML, pipe an optional GoFile API token through `secrets`, and the next step gets a public URL it can post to Slack, email, or a PR comment.
 
 ## Features
 
@@ -23,12 +27,12 @@ The action runs on the standard `node16` runtime that ships with every GitHub-ho
 - Optional `token` input for higher rate limits and access to private buckets.
 - Anonymous mode for quick artifact shares — no GoFile account required.
 - File-agnostic: APKs, IPAs, ZIPs, build logs, screenshots, JSON dumps — anything under GoFile's size cap.
-- Updated for the v3.0.0 GoFile API (Dec 2025); the `@v3` tag tracks GoFile's current API contract.
+- Updated for the v3.0.0 GoFile API (Dec 2025).
 
 ## Built With
 
 - **[Node.js 16](https://nodejs.org/)** — The default GitHub-hosted runner runtime. No additional setup, no Docker pull.
-- **[GoFile REST API](https://gofile.io/api)** — A single `POST /uploadFile` call carries the multipart body; GoFile's response includes the public URL and a server-generated QR code.
+- **[GoFile REST API](https://gofile.io/api)**: a single `POST` to `upload.gofile.io/uploadfile` carries the multipart body, with the optional token as a `Bearer` header. The response's download page becomes the `url` output, and the `qrcode` output is a QR image URL for that page from the qrserver.com API.
 - **[@actions/core](https://github.com/actions/toolkit/tree/main/packages/core)** — The GitHub Actions Toolkit primitive for reading inputs and setting workflow outputs.
 
 ## Use Cases
@@ -76,7 +80,7 @@ The token lifts rate limits and lets you upload into a private bucket. Store it 
 - **v2.1.0** (Oct 2022) — Added `serverName` input for specifying a GoFile server bucket.
 - **v2.0.1** (Aug 2022) — Initial stable release.
 
-Pin to a major tag (`@v3`) to receive patch updates automatically; pin to a full version (`@v3.0.0`) if you'd rather opt in manually.
+Pin to `@v3.0.0`. Only `v1` and `v2` have floating major tags, so `@v3` does not resolve yet.
 
 ## Credits
 

@@ -5,7 +5,7 @@ featured: true
 author_name: 'Ahnaf An Nafee'
 github_username: 'ahnafnafee'
 published: '10/01/2022'
-updated: '05/20/2026'
+updated: '12/03/2026'
 topics: ['GitHub Actions', 'CI/CD', 'DevOps', 'File Sharing', 'Automation', 'Open Source']
 keywords:
   [
@@ -106,19 +106,19 @@ That's the whole pattern: upload, capture the URL output, hand it to the next st
 
 ## How It Works Under the Hood
 
-The action is about 60 lines of JavaScript running on the `node16` runtime (no Docker, no cold start). The flow is:
+The action is about 100 lines of JavaScript across `index.js` and `gofile.js`, declared on the `node16` runtime (no Docker, no cold start). The flow is:
 
 1. Read the `file` and optional `token` inputs via `@actions/core`.
-2. Build a multipart form body with the file stream and, if present, the token.
-3. POST it to GoFile's `/uploadFile` endpoint.
-4. Parse the response (`url` and `qrcode` are both server-generated).
-5. Set them as workflow outputs with `core.setOutput()`.
+2. Build a multipart form body with the file stream. If a token is set, send it as a `Bearer` authorization header.
+3. POST it to `https://upload.gofile.io/uploadfile`.
+4. Read the download page URL from the response, and build a QR code URL for that page with the qrserver.com API.
+5. Set both as workflow outputs with `core.setOutput()`.
 
 ```mermaid
 graph LR
     A[Workflow step] -->|file, token| B[action-upload-gofile]
-    B -->|POST /uploadFile<br/>multipart| C[GoFile API]
-    C -->|url, qrcode<br/>JSON response| B
+    B -->|POST /uploadfile<br/>multipart| C[GoFile API]
+    C -->|download page URL<br/>JSON response| B
     B -->|outputs.url<br/>outputs.qrcode| D[Next workflow step]
 ```
 
@@ -135,12 +135,12 @@ There's no retry loop, no chunked upload, no resumable transfer. GoFile's HTTP l
 
 In late 2025, GoFile shipped a new API with breaking changes to the upload endpoint and the response shape. The old `v2.x` codepath stopped working. **v3.0.0** (released December 13, 2025) reimplements the upload path against the new API.
 
-The breaking-change story is mostly boring from the action's user-facing perspective — the inputs and outputs didn't change. But if you were pinned to `@v2.1.0` and started seeing `400` responses in your workflow logs in early 2026, that's the explanation: bump to `@v3` and you're back online.
+From the user's side, the breaking change was mostly boring: the inputs and outputs didn't change. But if you were pinned to `@v2.1.0` and started seeing `400` responses in your workflow logs in early 2026, that's the explanation: bump to `@v3.0.0` and you're back online.
 
-The release cadence going forward is "patch on `@v3` when GoFile changes within the v3 contract; major-bump when they break it again." The repo's [releases page](https://github.com/ahnafnafee/action-upload-gofile/releases) tracks every change.
+The plan going forward is a patch release when GoFile changes within the v3 contract and a major bump when they break it again. There is no floating `@v3` tag yet, so pin the full version. The repo's [releases page](https://github.com/ahnafnafee/action-upload-gofile/releases) tracks every change.
 
 ## Try It Yourself
 
-The action is on the [GitHub Marketplace](https://github.com/marketplace/actions/upload-to-gofile-io) and the source is at [github.com/ahnafnafee/action-upload-gofile](https://github.com/ahnafnafee/action-upload-gofile). Pin to `@v3` for safety patches or `@v3.0.0` if you want manual control over upgrades.
+The action is on the [GitHub Marketplace](https://github.com/marketplace/actions/upload-to-gofile-io) and the source is at [github.com/ahnafnafee/action-upload-gofile](https://github.com/ahnafnafee/action-upload-gofile). Pin to `@v3.0.0`, which is the current release; the repository does not publish a floating `@v3` tag yet.
 
 Credits where due: this action extends [@rnkdsh/action-upload-diawi](https://github.com/rnkdsh/action-upload-diawi). The Diawi action's clean output wiring was the template — GoFile API specifics, the QR code output, and the v3 rewrite are this project's contributions.

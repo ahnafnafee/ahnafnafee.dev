@@ -5,6 +5,7 @@ featured: true
 author_name: 'Ahnaf An Nafee'
 github_username: 'ahnafnafee'
 published: '12/11/2025'
+updated: '12/03/2026'
 topics: ['Education Technology', 'Software Architecture', 'Python', 'Java', 'Automation', 'LLM']
 keywords:
   [
@@ -24,7 +25,7 @@ related: ['building-player-2-sole-developer']
 
 Grading programming assignments provides a unique sandbox to experiment with software architecture. It presents a classic engineering challenge: **how can we build a system that is both flexible enough to handle diverse assignments and robust enough to run at scale?**
 
-This article explores a hobby project of mine where I attempted to engineer a solution using the **Strategy Pattern**, **"Frankenstein" code instrumentation**, and **Local LLMs**. The goal was to see if modern software patterns and local AI could create a "universal" grading engine.
+This article explores a hobby project of mine where I attempted to engineer a solution using the **Strategy Pattern**, **"Frankenstein" code instrumentation**, and **Local LLMs**. The goal was to see if modern software patterns and local AI could create a "universal" grading engine. Most of this article describes that first version; [the final section](#what-changed-in-fall-2026) covers the Java harness that replaced it.
 
 ## The Architecture: Python Conductor, Java Engine
 
@@ -296,6 +297,18 @@ def main():
             # Submit
             # ... submission logic ...
 ```
+
+## What Changed in Fall 2026
+
+The design above is the first version. For the Fall 2026 labs I rebuilt the grader around one reusable Java 17 harness, and the Python conductor now sits in an archive.
+
+- **Rubrics live next to the tests.** Each JUnit test carries a `@GradedTest` annotation with its order, title, and point value, so the rubric and the check that enforces it cannot drift apart.
+- **Each lab is self-contained.** A PowerShell build copies the shared harness into every lab and packages it as a Gradescope-ready ZIP. Placeholder tests, missing libraries, and malformed archives stop the build.
+- **Validation runs in a container.** A Docker check uses the same Ubuntu and Java family as the Gradescope image and runs the reference solution plus targeted wrong answers before anything is uploaded.
+- **Failures stay local.** A missing method or a misnamed field fails only the rubric rows that depend on it, and larger rows award whole-point partial credit.
+- **Filename mistakes are recovered, not punished.** Unambiguous file and class-name corrections happen in the staged grading copy and are disclosed in the result summary.
+
+Tests call into student code through reflection, so a missing method produces useful grading feedback for that row.
 
 ## Conclusion
 

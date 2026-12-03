@@ -1,10 +1,11 @@
 ---
 title: 'From DOI to Markdown: A Two-Repo Pipeline for Faster Research'
-summary: 'How DOI Paper Scraper and Papers-to-Markdown work together to convert academic papers into structured Markdown for better reading, search, and research productivity.'
+summary: 'How DOI Paper Scraper and Papers-to-Markdown work together to convert academic papers into structured Markdown, Kindle EPUBs, and spacious reading PDFs for better reading, search, and research productivity.'
 featured: true
 author_name: 'Ahnaf An Nafee'
 github_username: 'ahnafnafee'
 published: '02/25/2026'
+updated: '12/03/2026'
 topics: ['Research Productivity', 'Web Scraping', 'OCR', 'Python', 'Markdown', 'Automation']
 keywords:
   [
@@ -14,6 +15,11 @@ keywords:
     'academic workflow',
     'ieee scraper',
     'acm scraper',
+    'arxiv scraper',
+    'springer scraper',
+    'pdf to epub',
+    'kindle epub',
+    'reading pdf',
     'ocr research papers',
     'latex extraction',
     'research productivity',
@@ -27,8 +33,8 @@ Academic reading workflows are still too fragmented. Some papers are easy to acc
 
 I built two complementary tools to fix this:
 
-1. [doi-paper-scraper](https://github.com/ahnafnafee/doi-paper-scraper) for structured extraction from publisher pages (ACM/IEEE).
-2. [papers-to-markdown](https://github.com/ahnafnafee/papers-to-markdown) for OCR-based PDF to Markdown/EPUB conversion.
+1. [doi-paper-scraper](https://github.com/ahnafnafee/doi-paper-scraper) for structured extraction from publisher pages (ACM, IEEE, Springer, Elsevier, Wiley, and arXiv).
+2. [papers-to-markdown](https://github.com/ahnafnafee/papers-to-markdown) for turning PDFs into Markdown, Kindle EPUBs, and spacious reading PDFs.
 
 Together, they form a practical pipeline to turn papers into searchable, reusable Markdown for faster literature review.
 
@@ -57,12 +63,12 @@ flowchart LR
 
     B -->|"Yes"| C["doi-paper-scraper"]
     C --> D["Resolve DOI"]
-    D --> E["Publisher Scraper (ACM/IEEE)"]
+    D --> E["Publisher Scraper (ACM, IEEE, Springer, Elsevier, Wiley, arXiv)"]
     E --> F["Structured Paper Object"]
 
     B -->|"No / Unreliable HTML"| G["papers-to-markdown"]
-    G --> H["pdf-craft OCR Pipeline"]
-    H --> I["Markdown or EPUB + assets"]
+    G --> H["Local layout extraction (pdf-craft or Docling)"]
+    H --> I["Markdown, EPUB, or reading PDF + assets"]
 
     F --> J["Markdown Output"]
     I --> J
@@ -75,7 +81,7 @@ This split is deliberate:
 
 ## Repo 1: How `doi-paper-scraper` Works
 
-The CLI accepts plain DOI strings, DOI URLs, or publisher URLs:
+The CLI accepts plain DOI strings, DOI URLs, publisher URLs, or arXiv IDs:
 
 ```bash
 uv run paper-scrape 10.1145/3746059.3747603
@@ -84,7 +90,7 @@ uv run paper-scrape "https://doi.org/10.1109/CSCloud-EdgeCom58631.2023.00053"
 
 ### Step 1: DOI resolution and publisher routing
 
-`doi_resolver.py` extracts DOI tokens via regex, resolves canonical URLs through `doi.org`, and detects publisher from DOI prefix or resolved domain.
+`doi_resolver.py` extracts DOI tokens via regex, normalizes arXiv IDs to `10.48550/arXiv.<id>`, resolves canonical URLs through `doi.org`, and detects the publisher from the DOI prefix or resolved domain.
 
 ### Step 2: Scraper selection
 
@@ -92,12 +98,16 @@ uv run paper-scrape "https://doi.org/10.1109/CSCloud-EdgeCom58631.2023.00053"
 
 - `ACMScraper`
 - `IEEEScraper`
+- `SpringerScraper`
+- `ElsevierScraper`
+- `WileyScraper`
+- `ArxivScraper`
 
-Both return a shared `Paper` data model (`title`, `authors`, `abstract`, `sections`, `figures`, `keywords`).
+All six return a shared `Paper` data model (`title`, `authors`, `abstract`, `sections`, `figures`, `keywords`).
 
 ### Step 3: Browser-based acquisition
 
-`BaseScraper` uses `pydoll` to handle real web constraints:
+`BaseScraper` drives a real browser with `pydoll` and parses the page with Scrapling, which covers real web constraints:
 
 1. cookie injection/saving
 2. institutional proxy templating (`%u`, `%h`, `%p`)
@@ -110,36 +120,50 @@ Both return a shared `Paper` data model (`title`, `authors`, `abstract`, `sectio
 
 ## Repo 2: How `papers-to-markdown` Works
 
-This project handles the PDF-first path using `pdf-craft`.
+This project handles the PDF-first path. It started as a Markdown converter built on `pdf-craft`, and it now also produces reading copies: a spacious single-column Verdana PDF and a Kindle EPUB.
+
+<img
+  src='/images/blog/doi-paper-scraper/reading-overview.png'
+  alt='Illustration of a dense two-column paper becoming a single-column Verdana reading PDF and a Kindle EPUB with a cover and contents'
+  className='w-full rounded-lg'
+/>
+
+### Markdown conversion
+
+The Markdown path still runs through `main.py`:
 
 ```bash
-uv run main.py --format markdown --output-dir markdown
-uv run main.py --format epub --output-dir epubs
+uv sync
+uv run main.py --files "C:\Papers\example.pdf"
+uv run main.py --root "C:\Papers" --venue ieee
 ```
 
-### Core processing flow
+1. Select PDFs directly inside `--root` (default `papers/`), or pass individual files with `--files`.
+2. Run `pdf-craft` OCR at 600 DPI with a configurable model size (`tiny` to `gundam`, default `small`).
+3. Write Markdown and figure assets to `output/markdown/`, or EPUB to `output/epubs/` with `--format epub`.
+4. Strip publisher boilerplate. Venue detection covers ACM, IEEE, arXiv, Springer, Elsevier, NeurIPS, ICML, ICLR, ACL, and CVF, and `--venue none` keeps everything.
+5. Repair OCR hyphenation artifacts such as `Processing- based`.
 
-1. Discover top-level PDF files under `--root`.
-2. Run OCR/analysis with configurable model size (`tiny` to `gundam`).
-3. Convert to Markdown or EPUB.
-4. Preserve math/tables via renderer settings (notably for EPUB).
-5. Store analysis artifacts and model cache in local directories.
-
-### Useful implementation details
-
-- Uses 600 DPI conversion for strong OCR quality.
-- Supports `en` and `zh` language settings.
-- Includes post-processing for Markdown math delimiters:
-  - `\[ ... \]` -> `$$ ... $$`
-  - `\( ... \)` -> `$ ... $`
+Math cleanup used to be a blanket string replace, which corrupted formulas that genuinely contain `\\` row breaks. It now walks each math span. Inline `\(...\)` becomes `$...$`, display `\[...\]` becomes `$$...$$`, and existing dollar spans pass through untouched. An equation body is only un-doubled when every backslash run in it has even length:
 
 ```python
-content = output_path.read_text(encoding="utf-8")
-content = content.replace("\\\\", "\\")
-content = content.replace(r"\[", "$$").replace(r"\]", "$$")
-content = content.replace(r"\(", "$").replace(r"\)", "$")
-output_path.write_text(content, encoding="utf-8")
+def _unescape_equation(body: str) -> str:
+    runs = re.findall(r"\\+", body)
+    if runs and all(len(run) % 2 == 0 for run in runs):
+        return _collapse_escaped_backslashes(body)
+    return body
 ```
+
+### Reading copies and Kindle delivery
+
+`read.py` uses Docling for layout extraction and XeLaTeX for the PDF. The `verdana-reading` preset sets 13 pt type on a 20 pt baseline, one column, and original-page markers, so a passage can be traced back to the source page.
+
+```bash
+uv run --locked --script read.py "C:\Papers" --workers 4
+uv run --locked --script kindle.py send "C:\Reading Copies\example.epub"
+```
+
+Batch runs resume from per-paper receipts, and a validation report flags pages worth comparing with the original. `kindle.py` signs in once through a local browser profile and sends EPUBs to a Kindle library. It follows Amazon's undocumented web upload flow, so treat it as convenient rather than guaranteed.
 
 ## Combined Workflow for Research Productivity
 
@@ -151,11 +175,11 @@ sequenceDiagram
     participant K as Knowledge Base
 
     U->>D: Try DOI extraction path
-    alt Supported ACM/IEEE content
+    alt Supported publisher page
         D-->>U: Structured Markdown + images
     else Paywalled/unsupported/poor HTML
         U->>P: Run PDF OCR conversion
-        P-->>U: Markdown/EPUB + assets
+        P-->>U: Markdown, EPUB, or reading PDF
     end
     U->>K: Import into Obsidian/Logseq/RAG
 ```
@@ -163,7 +187,7 @@ sequenceDiagram
 The practical result is a robust ingestion strategy:
 
 1. **Fast path**: DOI scraping for clean structure and metadata.
-2. **Fallback path**: PDF OCR conversion when web extraction is not ideal.
+2. **Fallback path**: local PDF conversion when web extraction is not ideal, with reading copies for papers you want to read rather than mine.
 
 This reduces manual cleanup and gives a consistent Markdown corpus for reading, annotation, and synthesis.
 

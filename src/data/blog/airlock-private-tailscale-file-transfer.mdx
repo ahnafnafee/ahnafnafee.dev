@@ -5,6 +5,7 @@ featured: true
 author_name: 'Ahnaf An Nafee'
 github_username: 'ahnafnafee'
 published: '08/17/2026'
+updated: '12/03/2026'
 topics: ['Privacy', 'Tailscale', 'Go', 'PWA', 'Encryption', 'Self-Hosted']
 keywords:
   [
@@ -122,10 +123,16 @@ The receiver verifies and decrypts each piece while rebuilding the download. A d
 
 Each inbox card lets a recipient save or decline the file. Once a recipient saves it, Airlock clears the transfer from the queue. Uncollected transfers expire after ten minutes by default, with a configurable lifetime for devices that are not always on hand. A small, encrypted history remains after the file is gone, so a device can show what passed through without retaining the file itself.
 
-The PWA asks for notification permission while a device is set up and uses push when the browser supports it. Tapping an alert opens the relevant inbox entry. Platform differences are real, especially on iOS, so the inbox and its unread count remain the reliable fallback.
+The PWA asks for notification permission while a device is set up and uses push when the browser supports it. Tapping an alert opens the relevant inbox entry. On Android, Chrome delivers notifications even with the app closed, and **Test notification** in the inbox checks the subscription without waiting for a file. Platform differences are real, especially on iOS, so the inbox and its unread count remain the reliable fallback.
+
+While a recipient saves a file, the other devices show that save's progress. The app also holds a screen wake lock while a transfer runs, so a long send or save does not stall when the display sleeps.
+
+## Sending from the Windows right-click menu
+
+Version 0.3.0 adds **Send with Airlock** to the Windows right-click menu. Install Airlock as an app in Chrome or Edge, then run `deploy\windows\install-context-menu.ps1` from the repository. No administrator rights are needed. Choosing the entry opens the app with the file staged, including extensions a PWA cannot declare and files with no extension at all. A small helper serves that one file on a loopback port and exits. It never sees the passphrase and never uploads; the browser still does the encryption after **Send** is pressed.
 
 ## One binary and plain web assets
 
 The server and client have different jobs. Go owns Tailscale identity, encrypted-chunk storage, transfer records, expiry, device approval, and notifications. The client is plain browser JavaScript and CSS. Web Crypto handles the key work, workers keep chunking and encryption off the UI thread, IndexedDB holds the non-extractable key material needed by the app and service worker, and the final assets are embedded in the Go binary.
 
-To start it, download a release for Windows, macOS, Linux, or ARM, run `./airlock`, and open the printed tailnet address on two devices. The repository includes a [deployment guide](https://github.com/ahnafnafee/airlock/blob/main/docs/deployment.md), Docker support for a rented server, implementation notes, and measured benchmarks. The source is [MIT-licensed on GitHub](https://github.com/ahnafnafee/airlock).
+To start it, enable [HTTPS certificates](https://tailscale.com/kb/1153/enabling-https) on the tailnet, since the browser needs a secure context for Web Crypto and the service worker. Then download the [latest release](https://github.com/ahnafnafee/airlock/releases/latest) for Linux, macOS, or Windows on x86 or ARM, check it against `SHA256SUMS`, run it, and open the printed tailnet address on two devices. The repository includes a [deployment guide](https://github.com/ahnafnafee/airlock/blob/main/docs/deployment.md), a [detailed guide](https://github.com/ahnafnafee/airlock/blob/main/docs/deployment-advanced.md) for Docker on a rented server, implementation notes, and [measured benchmarks](https://github.com/ahnafnafee/airlock/blob/main/docs/benchmarks.md). The source is [MIT-licensed on GitHub](https://github.com/ahnafnafee/airlock).
