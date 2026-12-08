@@ -22,7 +22,7 @@ export const OG_BG = '#0b0d12'
 export const OG_FG = '#f5f7fa'
 export const OG_FG_MUTED = '#94a3b8'
 export const OG_AUTHOR_LINE = 'Ahnaf An Nafee'
-export const OG_AUTHOR_ROLE = 'PhD · AI & 3D Graphics · DCXR Lab @ GMU'
+export const OG_AUTHOR_ROLE = 'PhD · Machine Learning & HCI · DCXR Lab @ GMU'
 export const OG_DOMAIN = 'ahnafnafee.dev'
 
 // Multi-line printout rendered on the home OG card in place of a flat
@@ -30,7 +30,7 @@ export const OG_DOMAIN = 'ahnafnafee.dev'
 // stack — encodes role / focus / lab in a scannable terminal-style block.
 export const HOME_PROMPT_LINES: ReadonlyArray<{ label: string; value: string }> = [
   { label: 'role', value: 'PhD Student' },
-  { label: 'focus', value: 'AI × 3D Graphics' },
+  { label: 'focus', value: 'Machine Learning & HCI' },
   { label: 'lab', value: 'DCXR Lab @ GMU' }
 ] as const
 

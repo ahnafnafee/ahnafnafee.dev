@@ -5,21 +5,31 @@ import Link from 'next/link'
 
 const ABOUT_OG_IMAGE = generateOgImage({
   title: 'About',
-  subTitle: 'Ahnaf An Nafee — PhD Student in AI & 3D Graphics',
+  subTitle: 'Ahnaf An Nafee — Machine Learning, Recommenders & HCI',
   type: 'page'
 })
+
+const ABOUT_DESCRIPTION = 'Computer science PhD student working on recommender systems, applied ML, and HCI.'
 
 export const metadata: Metadata = {
   title: 'About - Ahnaf An Nafee',
   description:
-    'About Ahnaf An Nafee — PhD student in AI and 3D computer graphics at George Mason University, former startup CTO, and the person behind ahnafnafee.dev.',
-  keywords: ['about ahnaf an nafee', 'ai researcher', '3d graphics', 'gmu phd', 'dcxr lab'],
+    'Ahnaf An Nafee is a computer science PhD student at George Mason University and former startup CTO working on recommender systems, applied ML, and HCI.',
+  keywords: [
+    'about ahnaf an nafee',
+    'machine learning researcher',
+    'recommender systems',
+    'HCI',
+    '3d graphics',
+    'gmu phd',
+    'dcxr lab'
+  ],
   alternates: {
     canonical: 'https://www.ahnafnafee.dev/about'
   },
   openGraph: {
     title: 'About - Ahnaf An Nafee',
-    description: 'PhD student in AI and 3D computer graphics, former startup CTO, and the person behind this site.',
+    description: ABOUT_DESCRIPTION,
     url: 'https://www.ahnafnafee.dev/about',
     siteName: 'Ahnaf An Nafee',
     images: [
@@ -36,7 +46,7 @@ export const metadata: Metadata = {
   twitter: {
     card: 'summary_large_image',
     title: 'About - Ahnaf An Nafee',
-    description: 'PhD student in AI and 3D computer graphics, former startup CTO, and the person behind this site.',
+    description: ABOUT_DESCRIPTION,
     images: [ABOUT_OG_IMAGE]
   }
 }
@@ -50,16 +60,19 @@ export default function AboutPage() {
         <div className='prose prose-gray dark:prose-invert max-w-none'>
           <section className='mb-8'>
             <p className='mb-4'>
-              I&rsquo;m Ahnaf An Nafee, a PhD student working at the intersection of{' '}
-              <strong>artificial intelligence and 3D computer graphics</strong> in the DCXR Lab at George Mason
-              University, advised by Dr. Craig Yu. My research looks at how machine learning can change the way we
-              create and inhabit immersive digital worlds — from AI-driven 3D content generation to rendering pipelines
-              and immersive XR.
+              I&rsquo;m Ahnaf An Nafee, a computer science PhD student in the DCXR Lab at George Mason University,
+              advised by Dr. Lap-Fai (Craig) Yu. My lab work combines machine learning and human-computer interaction to
+              study how people use immersive systems. I design and pilot experiments and build the software that runs
+              them.
             </p>
             <p className='mb-4'>
-              Before graduate school I led engineering as the CTO of a technology startup, where I shipped production
-              software across the full stack and managed a small team. That mix of research and real-world engineering
-              shapes how I write and build: I care about ideas that actually run.
+              I also work on live recommenders at{' '}
+              <a href='https://player2app.com/' className='text-link'>
+                Player 2
+              </a>
+              , where my work includes graph neural networks for recommendation and tools for comparing candidate
+              models. Before graduate school, I led engineering as a startup CTO and shipped software across the full
+              stack.
             </p>
           </section>
 
@@ -84,7 +97,7 @@ export default function AboutPage() {
                 <Link href='/research' className='text-link'>
                   Research
                 </Link>{' '}
-                — papers and projects in AI and 3D computer graphics.
+                — studies and prototypes in recommender systems, HCI, and graphics.
               </li>
             </ul>
           </section>

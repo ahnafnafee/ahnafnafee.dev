@@ -29,12 +29,12 @@ import readingTime from 'reading-time'
 const HOME_OG_IMAGE = generateOgImage({
   title: 'Ahnaf An Nafee',
   type: 'home',
-  topics: ['Generative AI', '3D Graphics', 'Immersive XR']
+  topics: ['Recommender Systems', 'Interactive Systems', '3D Graphics']
 })
-const HOME_OG_ALT = `${SITE_NAME} - PhD student in AI and 3D graphics at George Mason University | DCXR Lab`
-const HOME_TITLE = `${SITE_NAME} - PhD Student in AI & 3D Graphics | DCXR Lab @ GMU`
+const HOME_OG_ALT = `${SITE_NAME} - Machine learning, recommender systems, and human-computer interaction`
+const HOME_TITLE = `${SITE_NAME} - Machine Learning, Recommender Systems & HCI`
 const HOME_DESCRIPTION =
-  'Computer Science PhD student at George Mason University, working in the DCXR Lab under Dr. Craig Yu. Research interests include HCI, AI, immersive systems, and 3D graphics. Seeking a Summer 2027 research internship.'
+  'Computer Science PhD student at George Mason University. I build and evaluate recommender systems, ML workflows, and interactive experiences. Seeking a Summer 2027 internship.'
 
 const structuredData = {
   '@context': 'https://schema.org',
@@ -156,7 +156,10 @@ export const metadata: Metadata = {
     'Python Developer',
     'C++ Developer',
     'Full Stack Developer',
+    'recommender systems',
     'recommendation evaluation',
+    'personalization',
+    'MLOps',
     'ML systems',
     'Summer 2027 research internship'
   ],
@@ -257,7 +260,7 @@ export default async function HomePage() {
                 <span aria-hidden='true' className='text-gray-300 dark:text-gray-600'>
                   ·
                 </span>
-                <span>AI &amp; 3D Graphics</span>
+                <span>Machine Learning &amp; HCI</span>
                 <span aria-hidden='true' className='h-1.5 w-1.5 rounded-full bg-purple-500' />
               </div>
               <h1
@@ -283,7 +286,7 @@ export default async function HomePage() {
             <div className='mb-8 flex-shrink-0 sm:mb-0 sm:ml-8'>
               <ContentImage
                 src='https://ik.imagekit.io/8ieg70pvks/profile?tr=w-400,h-400'
-                alt='Ahnaf An Nafee, PhD student in AI and 3D graphics at George Mason University'
+                alt='Ahnaf An Nafee, computer science PhD student at George Mason University'
                 width={176}
                 height={176}
                 className='border-theme-100 dark:border-theme-800 h-[100px] w-[100px] cursor-pointer rounded-full border-4 object-cover sm:h-[176px] sm:w-[176px]'
@@ -299,7 +302,7 @@ export default async function HomePage() {
           </div>
 
           <p className='mt-2 max-w-2xl text-base leading-7 text-gray-700 md:text-lg md:leading-8 dark:text-gray-300'>
-            I work on HCI, AI, and 3D computer graphics in the{' '}
+            I build and evaluate machine learning systems, from recommenders to interactive applications. In the{' '}
             <a
               href='https://craigyuyu.github.io/home/group.html'
               target='_blank'
@@ -308,8 +311,12 @@ export default async function HomePage() {
             >
               DCXR Lab
             </a>{' '}
-            at George Mason University, advised by Dr. Craig Yu. I design experiments, pilot-test interactive systems,
-            and build tools for research. Before graduate school, I led engineering as CTO of a tech startup.
+            at George Mason University, I work with Dr. Lap-Fai (Craig) Yu on human-computer interaction and immersive
+            systems. I also build ranking and evaluation tools for{' '}
+            <a href='https://player2app.com/' className='text-link font-semibold'>
+              Player 2
+            </a>
+            .
           </p>
 
           <aside
@@ -324,12 +331,12 @@ export default async function HomePage() {
               Summer 2027
             </p>
             <h3 id='summer-2027-heading' className='mt-2 text-xl font-bold text-gray-900 dark:text-white'>
-              Seeking a research internship
+              Seeking a research or engineering internship
             </h3>
             <p className='mt-2 text-sm leading-6 text-gray-700 md:text-base dark:text-gray-200'>
-              I&apos;m interested in HCI, UX research, 3D graphics, and human-centered AI roles where I can design
-              studies, build interactive systems, and evaluate what works. I&apos;m open to opportunities across the
-              U.S.; Northern Virginia is ideal.
+              I&apos;m interested in internships in applied ML, recommender systems, ML engineering, and HCI. I also
+              welcome work on graphics and immersive systems. I&apos;m open to opportunities across the U.S., with a
+              preference for Northern Virginia.
             </p>
             <div className='mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm font-semibold'>
               <Link
@@ -373,7 +380,7 @@ export default async function HomePage() {
           <section className='border-t border-gray-200 pt-8 pb-4 dark:border-gray-800'>
             <h3 className='mb-1 text-2xl font-bold tracking-tight text-black md:mb-3 dark:text-white'>Latest Blog</h3>
             <p className='mb-6 text-gray-600 md:mb-8 dark:text-gray-400'>
-              Fresh thoughts on AI, graphics, and tech.{' '}
+              Write-ups on applied ML, developer tools, and graphics.{' '}
               <Link href='/blog' className='text-link'>
                 Read all blogs
               </Link>
@@ -388,7 +395,7 @@ export default async function HomePage() {
               Featured Research
             </h3>
             <p className='mb-6 text-gray-600 md:mb-8 dark:text-gray-400'>
-              Papers and projects at the intersection of AI and 3D computer graphics.{' '}
+              Projects in recommendation, machine learning, and interactive systems.{' '}
               <Link href='/research' className='text-link'>
                 View all research
               </Link>

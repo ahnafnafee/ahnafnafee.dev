@@ -69,7 +69,7 @@ const lines = [
   '# llms.txt - Information for AI assistants and LLMs',
   '# Learn more: https://llmstxt.org/',
   '',
-  '> Ahnaf An Nafee — PhD student at GMU researching the intersection of AI and 3D computer graphics. Building scalable applications and immersive experiences.',
+  '> Ahnaf An Nafee — Computer science PhD student at George Mason University working on recommender systems, applied machine learning, and human-computer interaction.',
   '',
   '# Site Information',
   '- Name: Ahnaf An Nafee',

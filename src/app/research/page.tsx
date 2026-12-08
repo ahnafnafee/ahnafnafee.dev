@@ -16,14 +16,14 @@ import type { Metadata } from 'next'
 const RESEARCH_URL = `${SITE_URL}/research`
 const RESEARCH_OG_IMAGE = generateOgImage({
   title: 'Research',
-  subTitle: 'AI, 3D graphics, and reliable recommendation',
+  subTitle: 'Recommender systems, applied ML, and HCI',
   type: 'research'
 })
-const RESEARCH_OG_ALT = `Research - ${SITE_NAME} - Projects in AI, 3D graphics, and recommendation`
+const RESEARCH_OG_ALT = `Research - ${SITE_NAME} - Projects in recommender systems, applied ML, HCI, and graphics`
 
 export const metadata: Metadata = {
   title: `Research - ${SITE_NAME}`,
-  description: 'Research projects in AI, 3D computer graphics, and recommender systems by Ahnaf An Nafee.',
+  description: 'Research projects in recommender systems, applied ML, HCI, and graphics by Ahnaf An Nafee.',
   keywords: [
     'Ahnaf An Nafee research',
     'ahnafnafee research',
@@ -43,7 +43,7 @@ export const metadata: Metadata = {
   },
   openGraph: {
     title: `Research - ${SITE_NAME}`,
-    description: 'Research projects in AI, 3D computer graphics, and recommender systems.',
+    description: 'Research projects in recommender systems, applied ML, HCI, and graphics.',
     url: RESEARCH_URL,
     siteName: SITE_NAME,
     images: [{ url: RESEARCH_OG_IMAGE, width: 1200, height: 630, alt: RESEARCH_OG_ALT, type: 'image/png' }],
@@ -53,7 +53,7 @@ export const metadata: Metadata = {
   twitter: {
     card: 'summary_large_image',
     title: `Research - ${SITE_NAME}`,
-    description: 'Research projects in AI, 3D computer graphics, and recommender systems.',
+    description: 'Research projects in recommender systems, applied ML, HCI, and graphics.',
     images: [{ url: RESEARCH_OG_IMAGE, alt: RESEARCH_OG_ALT }]
   }
 }
@@ -88,7 +88,7 @@ export default async function ResearchPage() {
         '@id': webpageId,
         url: RESEARCH_URL,
         name: `Research - ${SITE_NAME}`,
-        description: 'Research projects in AI, 3D computer graphics, and recommender systems.',
+        description: 'Research projects in recommender systems, applied ML, HCI, and graphics.',
         inLanguage: 'en-US',
         isPartOf: { '@type': 'WebSite', url: SITE_URL },
         primaryImageOfPage: {

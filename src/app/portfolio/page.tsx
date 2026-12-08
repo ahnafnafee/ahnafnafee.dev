@@ -19,7 +19,7 @@ const PORTFOLIO_OG_IMAGE = generateOgImage({
   subTitle: 'Selected projects across software, games, and graphics',
   type: 'portfolio'
 })
-const PORTFOLIO_OG_ALT = `Portfolio - ${SITE_NAME} - AI & 3D Graphics Projects`
+const PORTFOLIO_OG_ALT = `Portfolio - ${SITE_NAME} - Software, Machine Learning & Interactive Projects`
 
 export const metadata: Metadata = {
   title: `Portfolio - ${SITE_NAME}`,
