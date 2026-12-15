@@ -2588,7 +2588,7 @@ Pure-Kotlin windowing, day grouping, and content construction keep date logic in
   />
 </div>
 
-The [full write-up](/blog/pinned-calendar) covers recurring-task behavior, reminder actions, and the notification lifecycle. Every feature is free. The Play build has an optional tip jar under **Settings > Support development** that unlocks nothing, next to a Rate on Google Play row, and the project also accepts [Ko-fi](https://ko-fi.com/ahnafnafee) and [GitHub Sponsors](https://github.com/sponsors/ahnafnafee) support. Pinned Calendar is MIT-licensed, with [source on GitHub](https://github.com/ahnafnafee/pinned-calendar), a [project website](https://pinnedcalendar.ahnafnafee.dev), and a public [Google Play listing](https://play.google.com/store/apps/details?id=dev.ahnafnafee.pinnedcalendar).
+The [full write-up](/blog/pinned-calendar) covers recurring-task behavior, reminder actions, and the notification lifecycle. Every feature is free. The Play build has an optional tip jar under **Settings > Support development** that unlocks nothing, next to a Rate on Google Play row. Pinned Calendar is MIT-licensed, with [source on GitHub](https://github.com/ahnafnafee/pinned-calendar), a [project website](https://pinnedcalendar.ahnafnafee.dev), and a public [Google Play listing](https://play.google.com/store/apps/details?id=dev.ahnafnafee.pinnedcalendar).
 
 ---
 
