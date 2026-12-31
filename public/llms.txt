@@ -38,7 +38,7 @@
 # Blog Posts
 
 - [What Goes Into a Coding Agent Harness? A Tour of Runleaf](https://www.ahnafnafee.dev/blog/runleaf-coding-harness) — published 2026-12-31
-  Summary: I gave two reviewers a broken Rust function and followed their work through Runleaf, from the first file read to a regression test. Along the way I look at tool selection, permissions, session recovery and what an agent can learn between projects.
+  Summary: I use Runleaf to develop Runleaf. A duplicate download on Android and a misplaced correction in the terminal show what the harness does between model calls.
   Topics: AI Agents, Developer Tools, Rust, Machine Learning, Android
 
 - [The FlyingBike Fleet: Slack Builds, Signed Releases, and Gym Kiosks](https://www.ahnafnafee.dev/blog/flyingbike-fleet-devops) — published 2026-12-03

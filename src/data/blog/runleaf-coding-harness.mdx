@@ -1,6 +1,6 @@
 ---
 title: 'What Goes Into a Coding Agent Harness? A Tour of Runleaf'
-summary: 'I gave two reviewers a broken Rust function and followed their work through Runleaf, from the first file read to a regression test. Along the way I look at tool selection, permissions, session recovery and what an agent can learn between projects.'
+summary: 'I use Runleaf to develop Runleaf. A duplicate download on Android and a misplaced correction in the terminal show what the harness does between model calls.'
 featured: true
 author_name: 'Ahnaf An Nafee'
 github_username: 'ahnafnafee'
@@ -31,9 +31,11 @@ thumbnail: '/images/runleaf/tui-worker.webp'
 related: ['local-llm-pdf-ocr', 'airlock-private-tailscale-file-transfer']
 ---
 
-One reviewer chose `beef`. The other went with `loaf`. I’d given them a file containing the word `leaf` and asked whether a new download could disappear.
+I use Runleaf to develop Runleaf. On Android that gets a little circular. I ask the coding agent to build a new version of the app, tap the APK link in the reply and use the old version to download its replacement. At one point, every time I tapped “Save to Downloads” I got another copy of the same APK. So I asked Runleaf to fix the way it saves itself.
 
-Both reviewers found the bug in a few seconds. When I opened Runleaf’s dashboard, it said **0 of 2 done**.
+For this article I took one decision from that fix and turned it into a deliberately broken Rust function. I gave two reviewers a file containing the word `leaf` and asked them to find a download my function would silently skip. One chose `beef`. The other went with `loaf`.
+
+Both had finished by the time I opened Runleaf’s dashboard. It said **0 of 2 done**.
 
 <img
   src='/images/runleaf/tui-overview.webp'
@@ -43,9 +45,9 @@ Both reviewers found the bug in a few seconds. When I opened Runleaf’s dashboa
 
 That’s an awkward bit of UI. Both workers had finished, but neither had signed off on the code. The distinction matters quite a bit if you’re about to let another agent act on their answers. I’d probably change that line to “2 reviews finished, 2 requested changes.”
 
-I’ve been building Runleaf, a coding agent harness, and I wanted to show what happens during an ordinary session. I took inspiration from OpenCode and have borrowed ideas from [jcode](https://github.com/1jehuang/jcode), particularly around coordinating workers. The question I keep coming back to is how much of a coding session I should be able to reconstruct after the process that ran it has gone away.
+I took inspiration from OpenCode when I started building Runleaf, my coding agent harness. I’ve also borrowed ideas from [jcode](https://github.com/1jehuang/jcode), particularly around coordinating workers. One question I keep coming back to is how much of a coding session I can reconstruct after the process that ran it has gone away.
 
-For this article I made a tiny Rust project, ran an actual review and opened the resulting session in the terminal and on an Android emulator. I’ve cropped some of the screenshots to the relevant panel. You can click any of them to read the text at full size. Runleaf is still closed source, so I’ve included the example and the checks here.
+I opened the same review in the terminal and on an Android emulator. You can click any of the screenshots to read the text at full size.
 
 ## A passing test for a broken function
 
@@ -107,7 +109,24 @@ files.iter().position(|file| {
 })
 ```
 
-For a `Vec<u8>` I’d ordinarily just compare the slices. I kept the length check here because the real Android problem that prompted this example involves opening files. Runleaf Mobile filters Downloads entries by size before computing SHA-256. Skipping a file read there is worth something.
+For a `Vec<u8>` I’d ordinarily just compare the slices. On my phone, though, the bytes are still on disk. I can ask Android’s `MediaStore` for completed downloads of the right size in the right folder before I open a single file. This is the part of Runleaf Mobile’s `saveDownload` that walks those results.
+
+```kotlin
+while (rows.moveToNext()) {
+    kotlinx.coroutines.currentCoroutineContext().ensureActive()
+    val uri = ContentUris.withAppendedId(downloads, rows.getLong(0))
+    val stream = try {
+        resolver.openInputStream(uri)
+    } catch (_: SecurityException) {
+        continue
+    } catch (_: java.io.FileNotFoundException) {
+        continue
+    }
+    if (stream != null && fingerprint.matches(stream)) return
+}
+```
+
+The `return` on the last line is what I wanted the third test to pin down. If the first file has the right size but a different SHA-256 digest, the loop keeps looking. `DownloadFingerprint` computes the incoming APK’s digest lazily and keeps it for the rest of the search. If the query comes back empty, I don’t have to hash the APK at all.
 
 <RunleafGallery section='work' />
 
@@ -146,6 +165,24 @@ If I want to run two implementations side by side, I give the workers separate G
 </figure>
 
 I once changed models in the middle of a reply and lost the ability to correct the running agent. Both Enter and Tab queued my message for the model I’d just selected. The old model happily carried on.
+
+When I asked Runleaf to fix this, one of the terminal tests failed. It turned out I had a test specifically requiring the behavior I was complaining about. Here’s the part of the revised test that switches to Antigravity while the original provider is reading a file.
+
+```rust
+app.receive(EngineEvent::ToolStart("Read".into()));
+assert!(app.run_input_command("/provider agy"));
+app.paste("correction");
+app.steer();
+let turn = app.turn.as_ref().unwrap();
+assert_eq!(turn.provider, 0);
+assert_eq!(turn.steering.pending[0].text, "correction");
+app.receive(EngineEvent::Steer("correction".into()));
+app.paste("new prompt");
+app.send();
+assert_eq!(app.queue[0].text, "new prompt");
+```
+
+Provider `0` started the turn. The picker already says Antigravity, but the correction still belongs to provider `0`. Only the queued prompt should go to Antigravity.
 
 Consider “Don’t touch my Downloads folder. Use the fixture.” That message has a shelf life of about one tool call. I want to **steer** the running agent. “Write a short commit message when you’re done” can go in the **queue** for the next model. I can edit either message with Ctrl+Q until the engine picks it up. A command that’s already running can still finish before a correction arrives.
 
