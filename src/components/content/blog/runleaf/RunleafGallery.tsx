@@ -1,4 +1,11 @@
-import { InteractivePanel } from '@/components/content/interactive'
+'use client'
+
+import { ChoiceGroup, InteractivePanel } from '@/components/content/interactive'
+import { ImageLightbox } from '@/components/content/mdx/ImageLightbox'
+
+import Image from 'next/image'
+import { useState } from 'react'
+import { HiOutlineArrowsPointingOut } from 'react-icons/hi2'
 
 const galleries = {
   review: {
@@ -20,7 +27,10 @@ const galleries = {
       [
         'Worker',
         'The worker finished in eight seconds. Its assignment, model, permissions and finding are still available.',
-        ['tui-worker', 'Hive Members with coverage selected and its read-only review visible beside the roster'],
+        [
+          'tui-worker',
+          'Hive Members with two pixel bees, coverage selected and its read-only review visible beside the roster'
+        ],
         ['phone-worker', 'Android worker details with the task, verdict and first two tool calls']
       ],
       [
@@ -94,39 +104,81 @@ const galleries = {
   }
 } as const
 
+const controlLabels: Record<string, string> = {
+  'tui-provider': 'Provider',
+  'tui-permissions': 'Permissions',
+  'tui-config': 'Preferences',
+  'tui-cache': 'Cache reads',
+  'tui-commands': 'Commands',
+  'tui-keymaps': 'Shortcuts'
+}
+
 export function RunleafGallery({ section }: { section: keyof typeof galleries }) {
   const { title, description, tabs } = galleries[section]
+  const [device, setDevice] = useState('Terminal')
+  const [screen, setScreen] = useState('')
+  const [expanded, setExpanded] = useState(false)
+
   return (
     <InteractivePanel
       title={title}
       eyebrow='Runleaf · Screen captures'
       ariaLabel={title}
       description={description}
-      views={tabs.map(([label, caption, ...images]) => ({
-        id: label.toLowerCase(),
-        label,
-        content: (
-          <div className='space-y-4'>
-            <p className='text-foreground m-0 text-sm leading-6'>{caption}</p>
-            {images.map(([file, alt]) => {
-              const mobile = file.startsWith('phone-')
-              return (
-                <figure key={file} className='m-0'>
-                  <figcaption className='text-muted-foreground mb-2 text-xs font-medium'>
-                    {mobile ? 'Android' : 'Terminal'}
-                  </figcaption>
-                  <img
-                    className={`border-border mx-auto block w-full cursor-zoom-in rounded-lg border ${mobile ? 'max-w-sm' : ''}`}
-                    src={`/images/runleaf/${file}.webp`}
-                    alt={alt}
-                    loading='lazy'
-                  />
-                </figure>
-              )
-            })}
-          </div>
-        )
-      }))}
+      views={tabs.map(([label, caption, ...images]) => {
+        const paired = images[1][0].startsWith('phone-')
+        const options = images.map(([file]) => {
+          const name = controlLabels[file] ?? (file.startsWith('phone-') ? 'Android' : 'Terminal')
+          return { value: name, label: name }
+        })
+        const index = options[1].value === (paired ? device : screen) ? 1 : 0
+        const [file, alt] = images[index]
+        const src = `/images/runleaf/${file}.webp`
+        const selected = options[index].label
+        return {
+          id: label.toLowerCase(),
+          label,
+          content: (
+            <div className='flex flex-col gap-4'>
+              <p className='text-foreground m-0 text-sm leading-6'>{caption}</p>
+              <div className='flex flex-wrap items-center justify-between gap-2'>
+                <ChoiceGroup
+                  ariaLabel={`${label} ${paired ? 'device' : 'terminal screen'}`}
+                  options={options}
+                  value={selected}
+                  onChange={paired ? setDevice : setScreen}
+                />
+                <button
+                  type='button'
+                  aria-label={`Enlarge ${selected} screenshot`}
+                  onClick={() => setExpanded(true)}
+                  className='text-muted-foreground hover:text-foreground flex size-10 items-center justify-center rounded-lg focus-visible:outline-2'
+                >
+                  <HiOutlineArrowsPointingOut aria-hidden className='size-5' />
+                </button>
+              </div>
+              <button
+                type='button'
+                tabIndex={-1}
+                aria-label={`Open ${selected} screenshot`}
+                onClick={() => setExpanded(true)}
+                className='bg-background/60 border-border flex w-full cursor-zoom-in justify-center overflow-hidden rounded-xl border'
+              >
+                <Image
+                  key={file}
+                  unoptimized
+                  src={src}
+                  alt={alt}
+                  width={paired && index === 1 ? 960 : 2000}
+                  height={paired && index === 1 ? 1797 : 1378}
+                  className={`h-auto max-h-[68svh] w-full object-contain ${paired && index === 1 ? 'max-w-sm' : ''}`}
+                />
+              </button>
+              {expanded && <ImageLightbox src={src} alt={alt} onClose={() => setExpanded(false)} />}
+            </div>
+          )
+        }
+      })}
     />
   )
 }

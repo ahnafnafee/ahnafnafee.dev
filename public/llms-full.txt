@@ -15,6 +15,19 @@ Topics: AI Agents, Developer Tools, Rust, Machine Learning, Android
 
 I use Runleaf to develop Runleaf. On Android that gets a little circular. I ask the coding agent to build a new version of the app, tap the APK link in the reply and use the old version to download its replacement. At one point, every time I tapped “Save to Downloads” I got another copy of the same APK. So I asked Runleaf to fix the way it saves itself.
 
+<figure>
+  <img
+    src='/images/runleaf/runleaf-preview.webp'
+    alt='Animated walkthrough of two Runleaf reviewers checking retry logic in parallel and a follow-up sent from Android'
+    width='1024'
+    height='576'
+    className='w-full rounded-lg'
+  />
+  <figcaption>
+    The animated walkthrough from Runleaf’s README. The screenshots below follow my download test.
+  </figcaption>
+</figure>
+
 For this article I took one decision from that fix and turned it into a deliberately broken Rust function. I gave two reviewers a file containing the word `leaf` and asked them to find a download my function would silently skip. One chose `beef`. The other went with `loaf`.
 
 Both had finished by the time I opened Runleaf’s dashboard. It said **0 of 2 done**.
@@ -137,13 +150,11 @@ If I want to run two implementations side by side, I give the workers separate G
 
 <figure>
   <img
-    src='/images/runleaf/conversation.png'
-    alt='Runleaf’s terminal editor with a highlighted code example and a follow-up draft'
+    src='/images/runleaf/tui-draft.webp'
+    alt='Runleaf showing the Rust regression test above an unsent instruction to use the fixture and leave Downloads alone'
     className='w-full rounded-lg'
   />
-  <figcaption>
-    The terminal editor, from the Runleaf README. The draft has its own state while a reply is running.
-  </figcaption>
+  <figcaption>I reopened the review and typed a correction. It’s still in the composer here.</figcaption>
 </figure>
 
 I once changed models in the middle of a reply and lost the ability to correct the running agent. Both Enter and Tab queued my message for the model I’d just selected. The old model happily carried on.
