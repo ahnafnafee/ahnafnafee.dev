@@ -37,6 +37,10 @@
 
 # Blog Posts
 
+- [How I Test Changes to Runleaf, My Coding Agent Harness](https://www.ahnafnafee.dev/blog/runleaf-coding-harness) — published 2026-12-31
+  Summary: I replayed 79 requests from my own coding sessions to test a change to project memory. Then I gave an agent 36 small tasks to see what it could learn from a failed check.
+  Topics: AI Agents, Developer Tools, Rust, Machine Learning, Android
+
 - [The FlyingBike Fleet: Slack Builds, Signed Releases, and Gym Kiosks](https://www.ahnafnafee.dev/blog/flyingbike-fleet-devops) — published 2026-12-03
   Summary: The FlyingBike DevOps stack builds a Unity cycling game from Slack, signs releases for Windows kiosks, and waits for riders to finish before updating a bike.
   Topics: DevOps, Release Engineering, Infrastructure, Unity, Research Software
