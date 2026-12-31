@@ -6,154 +6,232 @@
 
 ---
 
-# How I Test Changes to Runleaf, My Coding Agent Harness
+# What Goes Into a Coding Agent Harness? A Tour of Runleaf
 
 URL: https://www.ahnafnafee.dev/blog/runleaf-coding-harness
 Published: 2026-12-31
-Summary: I replayed 79 requests from my own coding sessions to test a change to project memory. Then I gave an agent 36 small tasks to see what it could learn from a failed check.
+Summary: I gave two reviewers a broken Rust function and followed their work through Runleaf, from the first file read to a regression test. Along the way I look at tool selection, permissions, session recovery and what an agent can learn between projects.
 Topics: AI Agents, Developer Tools, Rust, Machine Learning, Android
 
-I tried to make Runleaf, the coding harness I work on, a little more selective about what it remembers. I replayed 79 requests from my own sessions. On requests that didn’t need a project note, the new version included one 15% of the time, down from 52%.
+One reviewer chose `beef`. The other went with `loaf`. I’d given them a file containing the word `leaf` and asked whether a new download could disappear.
 
-Then I looked at the six requests where I actually wanted it to remember something. It missed all six.
-
-I took a lot of inspiration from OpenCode when I started building Runleaf. I’ve also spent quite a bit of time reading [jcode](https://github.com/1jehuang/jcode). Its approach to coordinating agents influenced how I built Hive, and we use the same AgentGrep library to navigate a codebase. So why keep working on another coding harness?
-
-For me, part of the appeal is being able to take a change like the one above and replay my own requests against both versions. I can inspect exactly which notes would have gone into the prompt. I can also give the agent a fresh task in the same repository and see whether it gets the next patch right on the first try. It took two fairly different experiments to answer those questions.
-
-## The six requests I missed
-
-I had 17 project notes. For each request, I asked Claude Opus and Sonnet independently which notes would have helped. I counted a note as relevant if both picked it. They agreed only moderately, so there’s some uncertainty in what I’m calling relevant here.
-
-The new code took into account what I’d asked in the previous message and which tools the agent had just used. It also matched filenames and command-line flags as whole terms. I tuned it on one set of sessions and kept the 79 requests from a separate set for the comparison.
-
-| On the 79 requests I put aside                  | Original | Proposed |
-| ----------------------------------------------- | -------: | -------: |
-| Requests needing no note that got one anyway    |      52% |      15% |
-| Relevant notes found in the first three results |      33% |       0% |
-
-Only six requests had a relevant note by that definition. I’d decided up front that the new version had to improve recall, so I kept the old one. With so few examples I still couldn’t tell whether using the previous request was a bad idea or whether I’d simply set the cutoff too high.
-
-Once I had the labels, I could run the comparison without making another model call. What I couldn’t do was tell whether the agent would have used any of those notes correctly. For that I needed a task with a checkable answer.
-
-## Which model gets my correction?
-
-Take the retry loop from the Runleaf demo. Suppose I ask one model to fix a bug in it. While it’s reading the code I select a second model to review the patch once it’s ready. Then I remember something.
-
-> Don’t run the test against the real service. There’s a fake clock in the test directory.
+Both reviewers found the bug in a few seconds. When I opened Runleaf’s dashboard, it said **0 of 2 done**.
 
 <img
-  src='/images/runleaf/conversation.png'
-  alt='A Runleaf terminal session with a code block in the reply and a follow-up draft below it'
+  src='/images/runleaf/tui-overview.webp'
+  alt='Expanded Hive review showing two workers, two requests for changes and zero of two done'
   className='w-full rounded-lg'
 />
 
-In Runleaf I can **queue** a message for the next turn or **steer** the current one. I’d steer the fake clock instruction. If I also wanted a short explanation of the eventual fix for a pull request, I’d queue that. Steering has a practical limit. By the time the agent reads my correction it may already have started the command.
+That’s an awkward bit of UI. Both workers had finished, but neither had signed off on the code. The distinction matters quite a bit if you’re about to let another agent act on their answers. I’d probably change that line to “2 reviews finished, 2 requested changes.”
 
-For a while, switching models silently turned both shortcuts into queue. I could see the first model working away and had no way to get a message to it. Now the running model gets the steering instruction, and the model I just selected gets the queued review. You can swap the Enter and Tab bindings in `/config`. I ended up caring a lot more about those bindings staying put than about which one was the default.
+I’ve been building Runleaf, a coding agent harness, and I wanted to show what happens during an ordinary session. I took inspiration from OpenCode and have borrowed ideas from [jcode](https://github.com/1jehuang/jcode), particularly around coordinating workers. The question I keep coming back to is how much of a coding session I should be able to reconstruct after the process that ran it has gone away.
 
-Sometimes the second prompt is just for my benefit.
+For this article I made a tiny Rust project, ran an actual review and opened the resulting session in the terminal and on an Android emulator. I’ve cropped some of the screenshots to the relevant panel. You can click any of them to read the text at full size. Runleaf is still closed source, so I’ve included the example and the checks here.
 
-```text
-/btw If the first delay is one second, which retry actually hits the cap?
+## A passing test for a broken function
+
+A download manager wants to avoid saving a second copy of a file. Comparing lengths first is cheap. If the lengths differ, you can move on without reading the contents. Here’s the entire implementation I gave the reviewers.
+
+```rust
+// Return an existing download only if its contents match the incoming bytes.
+pub fn existing(files: &[Vec<u8>], incoming: &[u8]) -> Option<usize> {
+    files.iter().position(|file| file.len() == incoming.len())
+}
+
+#[test]
+fn skips_a_second_copy() {
+    let files = vec![b"leaf".to_vec()];
+    assert_eq!(existing(&files, b"leaf"), Some(0));
+    assert_eq!(existing(&files, b"leaves"), None);
+}
 ```
 
-Runleaf sends a separate request with recent conversation text and no tools. I can read the answer and dismiss it with Esc. Neither the question nor the reply goes into the saved conversation. If I want to spend the next half hour exploring a different implementation, I use `/fork` instead. That copies the saved transcript. Both sessions can still edit the same `retry.py`, a distinction that matters as soon as I start running two experiments at once.
+The second assertion looks like a negative test. It is. The trouble is that I changed the length and the contents at the same time. I could delete the entire byte comparison from a working implementation and this test would keep passing.
 
-## Two reviewers and a passing test suite
-
-Here’s the example I used for the Runleaf demo. The delay doubles on every retry and is supposed to top out at 30 seconds. The bug is easier to see if you write out the values.
+I ran the following command in Runleaf.
 
 ```text
-retry       1   2   3   4   5   6
-actual      2   4   8  16  32  64
-expected    2   4   8  16  30  30
+/swarm review downloads.rs. Can this skip a new download? Give a minimal example and the missing test. Keep each report under 60 words. Read only.
 ```
 
-The first four columns also explain why the tests pass. In the demo I split the review between two read-only workers. One traces the delay calculation. The other checks which attempts the tests exercise. I like giving the second reviewer a question they can answer independently. “Do you agree with the first reviewer?” has rarely been as useful to me as “What’s the largest delay this test ever observes?”
+The command creates two read-only assignments. The first worker, `correctness`, inspects the implementation. The second, `coverage`, checks what the tests exercise. Each gets its own conversation. For this run they used the same model and the same working directory.
+
+`correctness` pointed to line 3. An incoming `beef` would match `leaf` at index zero. `coverage` suggested an assertion with `loaf` that would fail for exactly the same reason. Had I stopped at the coordinator’s reply, I’d only have seen `loaf`.
+
+<RunleafGallery section='review' />
+
+I wouldn’t usually spend two model calls, let alone two whole agent runs, on a function this small. Both workers read the same file and came back with essentially the same answer. Where I like this arrangement is when a reviewer has to follow the implementation through several packages and somebody else can independently check the assumptions in the test fixtures.
+
+The **Members** view in Hive is where I look when I’m unsure how much weight to give a finding. In this case the coverage worker made two tool calls. It listed the files and read `downloads.rs`. It never ran a test. You can see both calls in the worker output. This is considerably more useful to me than a confidence score attached to the answer.
+
+## The case I wanted to try next
+
+Suppose the downloads folder contains `leaf` followed by `loaf`. I download `loaf` again. What should the function return?
+
+A tempting fix is to find the first file of the right size, compare its contents, and return `None` if they differ. That passes the reviewer’s proposed test and still leaves me with two copies of `loaf`.
+
+I asked Runleaf for that third case, and for a task list that put the regression ahead of the fix. This is the test it wrote.
+
+```rust
+#[test]
+fn finds_match_after_same_length_mismatch() {
+    let files = vec![b"leaf".to_vec(), b"loaf".to_vec()];
+    assert_eq!(existing(&files, b"loaf"), Some(1));
+}
+```
+
+I compiled the example with `rustc --test`. The original test passed and both new tests failed. Moving the byte comparison inside the predicate fixed both failures.
+
+```rust
+files.iter().position(|file| {
+    file.len() == incoming.len() && file.as_slice() == incoming
+})
+```
+
+For a `Vec<u8>` I’d ordinarily just compare the slices. I kept the length check here because the real Android problem that prompted this example involves opening files. Runleaf Mobile filters Downloads entries by size before computing SHA-256. Skipping a file read there is worth something.
+
+<RunleafGallery section='work' />
+
+Notice that the last task is still blocked in the screenshot. I ran the tests myself, outside the agent’s turn. The task list knows that task #3 depends on #2. The process runner knows that `download-tests.exe` exited successfully. Connecting those two observations automatically would be a mistake. I can compile an old copy of the program and get exit code zero just as easily.
+
+For a longer assignment I can give the reviewer a specific revision to check. A board report can carry a task ID, the candidate revision, a verdict, a failed check and the evidence. That lets me go back to the particular patch that failed even after I’ve given the same worker another job.
+
+## What actually survives a session?
+
+I tend to think of Runleaf as a terminal program because that’s where I spend most of my time. The terminal can go away quite early in this example. I ran the review from the command line, then started the Rust TUI with the saved session ID. The two workers had already exited. Their assignments, output and board messages were still there.
+
+The transcript lives in a local JSONL file. The worker board, tasks and background jobs have their own stores. The terminal reads them directly. On Android, the app talks to a Rust server running on my computer. The checkout, provider connections and shell stay on that computer. Putting the laptop to sleep will interrupt the session on the phone too.
+
+This separation is easiest to explain with four things I might mean by “go back.”
+
+| What I want to do                           | What Runleaf keeps or changes                                                                                                                                                   |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Ask why `position` stops at the first match | `/btw` uses recent conversation text for a tool-free side question. The question and answer stay out of the saved chat.                                                         |
+| Try another approach with the same context  | `/fork` copies the saved conversation. Both chats still point at the same files.                                                                                                |
+| Change my earlier instructions              | `/rewind` opens the selected prompt for editing in a branch of the conversation. The original session remains available.                                                        |
+| Undo a patch too                            | In the rewind picker, Tab previews the recorded file changes. I can restore eligible edits after reviewing the list. Shell commands and worker edits fall outside that history. |
+
+If I want to run two implementations side by side, I give the workers separate Git worktrees. A named branch is useful when I expect to merge the change. A detached checkout is convenient for a throwaway experiment. Both start at committed `HEAD`. I’ve learned to check for uncommitted fixtures before wondering why a worker can’t reproduce a failure.
+
+## Where a correction goes
 
 <figure>
   <img
-    src='/images/runleaf/social.png'
-    alt='Hive reviewers flag the 32-second delay and missing test beside a follow-up request on Android'
+    src='/images/runleaf/conversation.png'
+    alt='Runleaf’s terminal editor with a highlighted code example and a follow-up draft'
     className='w-full rounded-lg'
   />
-  <figcaption>A scripted review of retry.py, with simplified views of Hive and the paired Android client.</figcaption>
+  <figcaption>
+    The terminal editor, from the Runleaf README. The draft has its own state while a reply is running.
+  </figcaption>
 </figure>
 
-The coordinator can assign a different model and reasoning effort to each reviewer. I can mix models from Anthropic, OpenAI and Google in one review. If I wanted to compare two models on this bug, I’d give both of them the same question about the tests and keep their replies separate until both had answered.
+I once changed models in the middle of a reply and lost the ability to correct the running agent. Both Enter and Tab queued my message for the model I’d just selected. The old model happily carried on.
 
-`Ctrl+B` opens Hive in the terminal. I can read an individual worker’s transcript there or look at the messages the workers have posted to the shared board. From the phone I can ask the test reviewer to check one more thing. Does the test actually sleep for 30 seconds?
+Consider “Don’t touch my Downloads folder. Use the fixture.” That message has a shelf life of about one tool call. I want to **steer** the running agent. “Write a short commit message when you’re done” can go in the **queue** for the next model. I can edit either message with Ctrl+Q until the engine picks it up. A command that’s already running can still finish before a correction arrives.
 
-The repository, shell and running workers stay on my computer. Pairing the phone gives me another way to interact with them. This also means I can’t close the laptop, let it go to sleep and expect the review to carry on.
+There’s a similar wrinkle on the phone. One session runs one reply at a time. I can follow the reply on both screens and stop it from either. Steering belongs to the client that started the turn. A message sent from the other client waits its turn.
 
-For a change this small I’d have one worker write the failing test and put the fix behind it as a dependent task in `/tasks`. If I wanted to compare two implementations of the cap, I’d give the workers separate Git worktrees. That’s what keeps one worker’s changes out of the other worker’s test run.
+<RunleafGallery section='controls' />
 
-## Keeping a plan open
+## Before the model sees a request
 
-A long plan is particularly inconvenient in a terminal. I get to the third item, run a few commands and scroll back past several screens of output to find the fourth. I wanted the plan to stay where I left it.
+I used to think about context mostly in terms of how much conversation I could fit into a window. Then I started looking at what went into a request before the first line of the conversation. Every available tool needs a name, a description and a schema. Add a few MCP servers and the list gets surprisingly long.
 
-Runleaf can render a small subset of A2UI as a local HTML file. The terminal shows a card with the title and an Open link. Here’s the page I used to test the renderer.
+Runleaf’s default tool selector uses a small local TF-IDF ranker. It scores groups of tools against the request. A follow-up like “open it again” can draw on the last substantive request and recently used tools. Switching from Claude to Codex or Antigravity doesn’t erase those names. A short or ambiguous phrase can still miss, so I can inspect the catalog and explicitly select tools.
 
-<img
-  src='/images/runleaf/plan.png'
-  alt='Runleaf’s interactive plan in a browser with one item checked, progress controls and a space for notes'
-  className='w-full rounded-lg'
-/>
+There are two separate decisions here. A tool can be useful enough to show the model and still require permission to run. For an unfamiliar checkout I often want something as limited as this.
 
-I can filter out completed items and keep notes in the browser while the session scrolls by in the terminal. The distinction between this checklist and `/tasks` is worth making. I use the browser page to read through a proposal. I use the session’s task list when a worker needs to know who owns a change or what has to finish first.
-
-## What carries over to the next session?
-
-So far I’ve assumed I still have the conversation open. If I start a new one tomorrow, how would the agent know about the fake clock? It might find it by searching the tests with AgentGrep. I can also save an explicit preference for the project. The more interesting case is when I didn’t think to write anything down.
-
-What happens when Runleaf has to infer the convention from a failed check?
-
-As with [my autograder](/blog/autograder-architecture), I wanted a program to grade each submission. One benchmark task asks the model to add a SQL migration for a `users` table. Suppose it produces the following file.
-
-```sql
--- db/migrations/users.sql
-CREATE TABLE users (id INTEGER PRIMARY KEY);
+```sh
+runleaf --permission-mode plan --allowed-tools Read,Glob,Grep
 ```
 
-The SQL is fine. In a little repository I called Harbor, the check looks for a filename prefixed with `hb__`. The expected filename is `hb__users.sql`. In another repository, Quill, the same migration belongs in `ql-users.sql`.
+That would also block the swarm launcher I used above. The review ran with an explicit tool list that included `Swarm`. You’ll see `bypassPerms` in some screenshots because I reopened the disposable example in the terminal with its default settings. That mode lets enabled commands run without asking. A worktree offers no protection against a shell command that writes outside it.
 
-I picked these prefixes to make guessing difficult. Now suppose I correct the filename to `hb__users.sql`. I can ask for an `orders` table later and check whether the agent calls the file `hb__orders.sql`.
+Once a tool runs, its **output** can be a much bigger problem than its definition. A compiler can emit thousands of lines about one mistake. With searchable output enabled, Runleaf keeps a bounded local index for the session. The model gets a preview, can search the result with `ContextSearch`, and can read a particular range with `ContextRead`. I’d much rather spend the remaining context on the failing assertion than on the second copy of a dependency’s build log.
 
-```mermaid
-flowchart TD
-    A[Submit users.sql in Harbor] --> B[Project check reports the missing prefix]
-    B --> C[Retry and draft a project note]
-    C --> D[Start a new task in Harbor]
-    D --> E[Ask for an orders migration]
-    E --> F[Grade the first submission]
-```
+## Does any of this help on the next project?
 
-I used six conventions in each of three synthetic repositories, with two tasks per convention. I shuffled the tasks within each repository and ran the same order twice. In one run the agent started each task without memory. In the other, a failed check supplied feedback and the agent got one more attempt. It could carry notes forward to subsequent tasks. I only scored the first submission in both runs.
+There’s a rule from this example I’d be happy to reuse. When testing a duplicate check, vary size and contents independently. There’s another fact I’d be quite unhappy to see again in an unrelated repository. The test executable is called `download-tests.exe`.
 
-| First attempts that passed        | Without memory | With feedback and memory |
-| --------------------------------- | -------------: | -----------------------: |
-| First encounter with a convention |           2/18 |                     3/18 |
-| Second encounter                  |           2/18 |                     8/18 |
-| Overall                           |           4/36 |                    11/36 |
+Runleaf stores lessons by project. I can save an explicit preference, review draft lessons, edit them, resolve conflicting entries and retire an obsolete one. A new worker can retrieve an approved lesson without inheriting the entire conversation that produced it.
 
-Six of the seven additional passes came on the second encounter. I was curious about the ten repeats the agent still got wrong. Did it ever see the relevant note?
+I wanted to know how often that machinery actually helped. In one experiment I gave an agent 36 small tasks across three synthetic repositories. Each convention came up twice. For example, one project wanted `hb__users.sql` while another expected `ql-users.sql`. A later task asked for a different table in the same project. The question was whether the agent would get the filename right on its first attempt.
 
-Across all 36 tasks in this run with GPT-6.1 Terra, Runleaf drafted 22 notes. A note containing the expected value actually reached the model on 11 tasks, seven of which passed. Even if I could get retrieval to work perfectly, I’d still want to look at the four cases where the answer was in the prompt and the submission failed.
+In one isolated run the agent passed **5 of 36** first attempts without memory and **11 of 36** with feedback and memory. It drafted 15 lessons. The right lesson reached the prompt on just seven attempts. With only one task per convention, both versions passed 3 of 18. There wasn’t much opportunity to reuse anything.
 
-I only tried one task ordering. In a mature repository, an AgentGrep search through the existing migrations might tell you everything you need to know. I’d like to repeat this with a varying number of examples already in the directory. At what point does a saved note stop helping?
+Every task in that experiment had a convention to learn. Most of my own requests don’t. When I replayed 79 held-out requests against 17 project notes, only six requests had a relevant lesson according to both Claude judges. A proposed change to retrieval brought the rate of unwanted suggestions down from 52% to 15%. It also missed all six requests where I wanted help. I kept the old version. Six examples are too few to estimate a small difference, and the judges themselves often disagreed.
 
-### What exactly is learning here?
+The more embarrassing result came from a separate experiment with edits to a skill. I gave the agent some examples it could see and reserved others for evaluation. A change tailored to the visible cases improved the score from 3/9 to 9/9. The hidden score stayed flat. My original rule accepted the change because I’d asked only that the hidden score **didn’t get worse**.
 
-The language model’s weights stay fixed throughout this experiment. Runleaf changes the text available on a subsequent task. I’d describe this experiment as evaluating **learning through external memory**.
+I now require an improvement on the held-out cases as well. That’s about as close as this part of Runleaf gets to the reinforcement learning question that interests me. What outcome should get credit, and what evidence would persuade me to keep a change? The model weights stayed fixed in these experiments. The things I could change were the memories retrieved, the instructions in a skill and the policy used to choose workers.
 
-A related problem in reinforcement learning is credit assignment. Suppose Runleaf includes a note on 20 successful builds. Perhaps all 20 would have succeeded anyway. With `RUNLEAF_MEMORY_TRIAL=1`, I can withhold a matching, unreviewed suggestion from roughly a quarter of sessions and compare outcomes using `runleaf learn report`. Runleaf always leaves approved preferences out of this trial.
+## A field guide to the rest of Runleaf
 
-Getting a useful outcome measure for everyday work is considerably harder than checking a filename. For example, a build can fail and the agent can subsequently run `ls` to inspect the output directory. If I use the exit status of the last command, I’ve just recorded a success.
+Here are the parts that didn’t come up in a ten-line Rust program. Expand a section for the commands and where I use them.
 
-I’ve also tried using test results to decide whether to keep edits to a skill. Runleaf’s `learn gate` runs each case three times with the original skill and three times with the proposed edit, in temporary checkouts. For Runleaf to commit the edit, the score has to improve on cases the author of the edit can’t see. In one trial, the agent went from passing 3 of 10 development cases to passing 7. I’d probably have kept the edit based on that alone. The gate rejected it. I didn’t isolate which check ruled it out.
+<details>
+<summary>Finding code, reading documents and editing files</summary>
 
-The fake clock would make a useful follow-up experiment. I could put it in one repository, leave it out of a second and give the agent the same retry bug in both. In the first, I’d check whether it found the existing clock. In the second, I’d check whether it wasted time looking for a helper it had only ever seen in a different project. So far I’ve spent considerably more time measuring how often Runleaf remembers something useful than how often it should have kept quiet.
+`Glob` matches paths. `Grep` searches recursively. `AgentGrep` adds ranked file discovery, symbol outlines and relationship tracing. Runleaf uses the same AgentGrep library as jcode, with ripgrep when available and a Rust fallback. The local tools work across providers.
+
+The agent can read images, edit notebooks, make targeted replacements or apply a patch. Web search and page retrieval let it consult documentation. Hosted search and image generation depend on the provider, account and model. The terminal can expand a tool call with Ctrl+T so I can check what was actually read or changed.
+
+</details>
+
+<details>
+<summary>Interactive questions, plans, media and the editor</summary>
+
+An agent can ask a single-choice or multiple-choice question inline. I can add a custom answer, paste a screenshot and return to the draft I was writing. In the terminal, F2 enlarges image previews. Over SSH, `runleaf paste` transfers a clipboard item to a waiting draft using a short-lived code.
+
+For a design discussion, Runleaf can turn a small subset of A2UI into an interactive local HTML plan. A card in the reply opens it in the browser. I can filter checklists, follow progress and keep notes. I use `/tasks` for work that needs persistent IDs, owners and dependencies.
+
+`/keymaps` searches shortcuts. `/config` changes the theme, layout, terminal scrolling, motion and tool display. `/statusline` lets me choose which quota, context, speed and cache figures I want under the composer.
+
+</details>
+
+<details>
+<summary>Long sessions, imports and changing models</summary>
+
+`/resume` can also read local conversations from Claude Code, Codex and Antigravity. Importing makes a private copy of the visible prompts and replies. Running jobs and provider-specific tool histories stay with the original application.
+
+`/compact` condenses older turns for the next request while preserving the full transcript. `/cache` shows reported cache reads. Cached tokens still occupy space in the model’s window. `/fast`, `/effort` and `/model` let me trade time against cost where the provider supports it. I can inspect the assembled instructions with `/system` and reread an edited prompt file with `/reload` in the CLI.
+
+</details>
+
+<details>
+<summary>Delegation, worktrees and background jobs</summary>
+
+`/swarm run` lets a coordinator split a larger goal into named assignments. I can choose a model and reasoning effort for each worker, mix providers, assign files and make one assignment depend on another. Hive keeps a roster, an event feed, per-worker transcripts, a replay graph and a process list. I can message a worker, prompt it again, stop it or retry an assignment. A retry can repeat earlier edits.
+
+A background roster member can outlive the terminal. Worktree checkpoints can be exported for review in another checkout. `/relay` carries messages and delivery receipts between separate sessions in the same project. For a local command, `!` opens the shell, `!command &` starts a background job, `/ps` shows the output and `/monitor` follows longer watches. An interactive process can also receive input through `write_stdin`.
+
+Runleaf can compare verified worker trials by task category using quality, cost, elapsed time and rework. I have to enable a recommendation before it changes the defaults. Automatic cross-provider routing requires an explicit allowlist.
+
+</details>
+
+<details>
+<summary>Android, desktop and notifications</summary>
+
+`runleaf pair` connects the Android client to a computer. I can group sessions by project, switch computers, rename a session, dictate a prompt, attach a photo, inspect files, copy a full path, download an APK or export a chat as Markdown or JSON. A rename follows the session back to the terminal.
+
+The app can notify me when a reply finishes or fails. For work started on the phone I can also answer approval requests from a notification. The desktop client has a provider picker and an editable system prompt, and shows the completed response.
+
+</details>
+
+<details>
+<summary>Automation, extensions and checks</summary>
+
+`runleaf -p` accepts a one-off request. I can ask for plain text, JSON or a stream of JSON events with the final result, model, session ID and usage. `--tools none` is useful for a script that only needs text. Runleaf can consume MCP tools or act as an MCP server so another coding client can start, resume and inspect its sessions.
+
+Project skills package reusable instructions. Agent profiles describe specialist roles. Plugins and command hooks extend the harness around tool calls. I use explicit tool filters for mandatory limits. Guardian adds checks for potentially destructive actions. The reply guard can verify that a marked passage survived verbatim, and the CLI’s `/loop` can pass a draft through several providers for critique.
+
+`runleaf memory review` opens the lesson queue. An optional trial withholds some unreviewed suggestions to help estimate their effect. Approved preferences stay available. `runleaf learn report` summarizes outcomes, and `learn gate` evaluates proposed edits against separate development and held-out cases.
+
+</details>
+
+I’m still thinking about that “0 of 2 done” label. The review finished, the code needed changes, the test process eventually passed and the task was still open. All four statements were true. If I open the session a month later, I’d like to know which version of the file each of them was true about. That’s the next thing I’d want to see beside the green check mark.
 
 ---
 
